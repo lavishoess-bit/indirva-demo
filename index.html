@@ -57,18 +57,22 @@
     .btn.danger { background: var(--bad-soft); color: var(--bad); border-color: #fecaca; }
     .btn:disabled { opacity: .45; cursor: not-allowed; }
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
     .kpi { border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: #fafafa; }
     .kpi .lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
     .kpi .val { font-size: 18px; font-weight: 800; margin-top: 2px; }
     .banner-onway { background: var(--brand); color: #fff; border-radius: 14px; padding: 12px; display: grid; gap: 8px; }
+    .warn-strip { background: var(--bad-soft); border: 1px solid #fecaca; color: var(--bad); border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 700; }
     .order-box { border: 1px solid #fde68a; background: var(--warn-soft); border-radius: 14px; padding: 12px; display: grid; gap: 8px; }
-    input, select { width: 100%; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--line); font-size: 13px; background: #fff; }
+    input, select { width: 100%; padding: 9px 11px; border-radius: 11px; border: 1px solid var(--line); font-size: 13px; background: #fff; }
     .log-item { border-bottom: 1px solid var(--line); padding: 8px 0; font-size: 12px; }
     .log-item:last-child { border-bottom: 0; }
     .muted { color: var(--muted); font-size: 12px; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 800; }
     .hidden { display: none !important; }
     .receipt { border: 1px dashed #9ca3af; border-radius: 12px; padding: 12px; background: #f9fafb; font-size: 13px; display: grid; gap: 5px; }
+    .credit-toggle { display: flex; align-items: center; gap: 8px; background: var(--ok-soft); border: 1px solid #bbf7d0; border-radius: 10px; padding: 7px 10px; font-size: 12px; font-weight: 700; color: var(--ok); cursor: pointer; }
+    .credit-toggle input { width: auto; margin: 0; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(17,24,39,0.55); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
     .modal { width: 100%; max-width: 460px; background: #fff; border-radius: 22px 22px 0 0; padding: 18px; max-height: 85vh; overflow-y: auto; display: grid; gap: 10px; }
   </style>
@@ -104,8 +108,14 @@
         <div class="card-title" style="margin:0;">Yakındaki Flash İndirimler</div>
         <button class="chip" id="btnFavOnly" onclick="toggleFavOnly()">♡ Sadece Favoriler</button>
       </div>
+      <div class="muted" style="margin-bottom:8px;">Kişi başı tek seferde en fazla <b>3 adet</b> kilitlenebilir.</div>
       <div class="chips" id="catChips"></div>
       <div id="offersList"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">Sipariş Geçmişim</div>
+      <div id="customerHistoryList"></div>
     </section>
   </main>
 
@@ -129,13 +139,20 @@
 
     <section class="card">
       <div class="row" style="margin-bottom:8px;">
-        <div class="card-title" style="margin:0;">PIN / Yedek Kod Doğrulama</div>
+        <div class="card-title" style="margin:0;">PIN / Yedek Kod / Manuel Doğrulama</div>
         <span class="pill warn" id="pendingCountPill">0 bekleyen</span>
       </div>
       <div id="pendingOrdersList"></div>
     </section>
 
     <div id="managerOnlySections">
+      <section class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <div class="card-title" style="margin:0;">Aktif İlanlarım (Stok &amp; Duraklatma)</div>
+        </div>
+        <div id="merchantOffersList"></div>
+      </section>
+
       <section class="card">
         <div class="row" style="margin-bottom:8px;">
           <div class="card-title" style="margin:0;">Gün Sonu Z Raporu &amp; Defter</div>
@@ -159,8 +176,8 @@
       </section>
 
       <section class="card">
-        <div class="card-title">Menü / Kataloğum</div>
-        <div id="catalogList"></div>
+        <div class="card-title">Geçmiş İşlemler</div>
+        <div id="merchantHistoryList"></div>
       </section>
     </div>
   </main>
@@ -171,6 +188,7 @@
 </div>
 
 <script>
+const MAX_PER_ORDER = 3;
 const BRAND_COLORS = {
   Starbucks: '#006241',
   'Kahve Dünyası': '#5c3a21',
@@ -185,13 +203,14 @@ const state = {
   busy: false,
   selectedOrderId: null,
   selectedQty: {},
+  useCredit: false,
   customerCredit: 0,
   weeklyRefundQuota: 2,
   storeTrust: 4.9,
   storeReportCount: 0,
   shiftId: 'V-01',
   receipt: null,
-  ledger: { counterCash: 0, counterPos: 0, completedCount: 0, manualCount: 0, refundsIssued: 0, platformNoShowRetained: 0 },
+  ledger: { counterCash: 0, counterPos: 0, completedCount: 0, manualCount: 0, refundsIssued: 0, platformRetained: 0 },
   catalog: [
     { id: 'c1', brand: 'Starbucks', category: 'Kahve', name: 'Iced Caffè Latte (Grande) & Kruvasan', oldPrice: 285 },
     { id: 'c2', brand: 'Kahve Dünyası', category: 'Tatlı', name: 'Mozaik Pasta & Türk Kahvesi', oldPrice: 260 },
@@ -200,25 +219,25 @@ const state = {
   ],
   offers: [
     {
-      id: 'o1', brand: 'Starbucks', district: 'Bağcılar Meydan', address: 'Merkez Mah. Bağcılar Meydan No: 14', distanceText: '~180 m',
+      id: 'o1', brand: 'Starbucks', district: 'Bağcılar Meydan', address: 'Merkez Mah. Bağcılar Meydan No: 14', distanceText: '~180 m', lat: 41.0339, lng: 28.8576,
       category: 'Kahve', title: 'Iced Caffè Latte (Grande) & Kruvasan', oldPrice: 285, price: 185, stock: 4, closingMin: 22, fav: true, paused: false,
       img: 'https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=900&q=80',
       svg: '<svg viewBox="0 0 800 450"><rect width="800" height="450" fill="#006241"/><circle cx="400" cy="225" r="130" fill="#ecfdf5" opacity="0.18"/><text x="400" y="235" text-anchor="middle" fill="#fff" font-size="34" font-family="sans-serif" font-weight="700">Iced Latte</text></svg>'
     },
     {
-      id: 'o2', brand: 'Kahve Dünyası', district: 'Namık Kemal Cd.', address: 'Namık Kemal Cd. No: 28', distanceText: '~240 m',
+      id: 'o2', brand: 'Kahve Dünyası', district: 'Namık Kemal Cd.', address: 'Namık Kemal Cd. No: 28', distanceText: '~240 m', lat: 41.0351, lng: 28.8590,
       category: 'Tatlı', title: 'Mozaik Pasta & Türk Kahvesi', oldPrice: 260, price: 170, stock: 3, closingMin: 40, fav: false, paused: false,
       img: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=900&q=80',
       svg: '<svg viewBox="0 0 800 450"><rect width="800" height="450" fill="#5c3a21"/><circle cx="400" cy="225" r="130" fill="#fef3c7" opacity="0.16"/><text x="400" y="235" text-anchor="middle" fill="#fff" font-size="34" font-family="sans-serif" font-weight="700">Mozaik Pasta</text></svg>'
     },
     {
-      id: 'o3', brand: 'Espressolab', district: 'İstasyon Yakını', address: 'İstasyon Cd. No: 19', distanceText: '~320 m',
+      id: 'o3', brand: 'Espressolab', district: 'İstasyon Yakını', address: 'İstasyon Cd. No: 19', distanceText: '~320 m', lat: 41.0322, lng: 28.8558,
       category: 'Fırın', title: 'Taze Kruvasan & Flat White', oldPrice: 250, price: 165, stock: 5, closingMin: 18, fav: true, paused: false,
       img: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=900&q=80',
       svg: '<svg viewBox="0 0 800 450"><rect width="800" height="450" fill="#111827"/><circle cx="400" cy="225" r="130" fill="#fff7ed" opacity="0.14"/><text x="400" y="235" text-anchor="middle" fill="#fff" font-size="34" font-family="sans-serif" font-weight="700">Kruvasan</text></svg>'
     },
     {
-      id: 'o4', brand: 'Starbucks', district: 'Bağcılar Meydan', address: 'Merkez Mah. Bağcılar Meydan No: 14', distanceText: '~180 m',
+      id: 'o4', brand: 'Starbucks', district: 'Bağcılar Meydan', address: 'Merkez Mah. Bağcılar Meydan No: 14', distanceText: '~180 m', lat: 41.0339, lng: 28.8576,
       category: 'Sandviç', title: 'Füme Hindi & Cheddar Sandviç', oldPrice: 275, price: 190, stock: 2, closingMin: 50, fav: false, paused: false,
       img: 'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=900&q=80',
       svg: '<svg viewBox="0 0 800 450"><rect width="800" height="450" fill="#064e3b"/><circle cx="400" cy="225" r="130" fill="#dcfce7" opacity="0.16"/><text x="400" y="235" text-anchor="middle" fill="#fff" font-size="34" font-family="sans-serif" font-weight="700">Sandviç</text></svg>'
@@ -230,20 +249,20 @@ const state = {
 
 const lockSec = m => (m <= 30 ? 10 : 15) * 60;
 const nowTime = () => new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const statusLabel = s => ({ active: 'Aktif', completed: 'Teslim Edildi', cancelled: '90 sn İptal', refunded: 'İade Edildi', noshow: 'Gelmedi (Süre Doldu)' }[s] || s);
 
+function getMaxQty(o) { return Math.min(o.stock, MAX_PER_ORDER); }
 function getQty(o) {
   if (o.stock <= 0) return 0;
-  const q = state.selectedQty[o.id] || 1;
-  return Math.max(1, Math.min(q, o.stock));
+  return Math.max(1, Math.min(state.selectedQty[o.id] || 1, getMaxQty(o)));
 }
-
 function changeQty(id, delta) {
   const o = state.offers.find(x => x.id === id);
   if (!o || o.stock <= 0) return;
-  const next = Math.max(1, Math.min((state.selectedQty[id] || 1) + delta, o.stock));
-  state.selectedQty[id] = next;
+  state.selectedQty[id] = Math.max(1, Math.min((state.selectedQty[id] || 1) + delta, getMaxQty(o)));
   renderOffers();
 }
+function toggleUseCredit() { state.useCredit = !state.useCredit; renderOffers(); }
 
 function logEvent(tag, text) {
   state.logs.unshift({ time: nowTime(), shift: state.shiftId, tag, text });
@@ -272,6 +291,21 @@ function toggleBusy() { state.busy = !state.busy; logEvent('Kasa', state.busy ? 
 function toggleFavOnly() { state.favOnly = !state.favOnly; document.getElementById('btnFavOnly').classList.toggle('active', state.favOnly); renderOffers(); }
 function toggleFav(id) { const o = state.offers.find(x => x.id === id); if (o) o.fav = !o.fav; renderOffers(); }
 
+function toggleOfferPause(id) {
+  const o = state.offers.find(x => x.id === id);
+  if (!o) return;
+  o.paused = !o.paused;
+  logEvent('İlan', `${o.brand} · ${o.paused ? 'Duraklatıldı' : 'Yayına alındı'}`);
+  render();
+}
+function adjustOfferStock(id, delta, zero = false) {
+  const o = state.offers.find(x => x.id === id);
+  if (!o) return;
+  o.stock = zero ? 0 : Math.max(0, o.stock + delta);
+  logEvent('Stok', `${o.brand} · Yeni stok: ${o.stock}`);
+  render();
+}
+
 function payDeposit(id) {
   const o = state.offers.find(x => x.id === id);
   if (!o || o.paused || o.stock <= 0) return;
@@ -280,14 +314,21 @@ function payDeposit(id) {
   state.selectedQty[id] = 1;
   const total = o.price * qty;
   const deposit = Math.round(total * 0.15);
+  const creditUsed = state.useCredit ? Math.min(state.customerCredit, deposit) : 0;
+  state.customerCredit -= creditUsed;
+  const paidOnline = deposit - creditUsed;
+  if (state.customerCredit <= 0) state.useCredit = false;
   const ord = {
     id: 'ord_' + Math.random().toString(36).slice(2, 7), offerId: o.id, brand: o.brand, title: o.title, qty,
-    address: o.address, distanceText: o.distanceText || '~200 m', deposit, remaining: total - deposit,
+    address: o.address, distanceText: o.distanceText || '~200 m', lat: o.lat, lng: o.lng,
+    deposit, creditUsed, paidOnline, remaining: total - deposit,
     pin: String(Math.floor(100000 + Math.random() * 900000)), backup: 'YDK-' + Math.floor(1000 + Math.random() * 9000),
-    remainingSec: lockSec(o.closingMin) + (state.busy ? 300 : 0), createdAt: Date.now(), inRadius: false, onWay: false, ready: false, status: 'active'
+    remainingSec: lockSec(o.closingMin) + (state.busy ? 300 : 0), createdAt: Date.now(),
+    inRadius: false, gpsNote: '', onWay: false, ready: false, status: 'active'
   };
   state.orders.unshift(ord); state.selectedOrderId = ord.id;
-  logEvent('Ön Ödeme', `${qty}x ${o.brand} · ${deposit} TL (Konum açıldı)`); render();
+  logEvent('Ön Ödeme', `${qty}x ${o.brand} · ${paidOnline} TL kart${creditUsed ? ` + ${creditUsed} TL kredi` : ''}`);
+  render();
 }
 
 function cancel90(id) {
@@ -295,10 +336,32 @@ function cancel90(id) {
   if (!ord || ord.status !== 'active' || (Date.now() - ord.createdAt) / 1000 > 90) return;
   ord.status = 'cancelled'; const o = state.offers.find(x => x.id === ord.offerId); if (o) o.stock += (ord.qty || 1);
   state.customerCredit += ord.deposit; state.ledger.refundsIssued += ord.deposit;
-  logEvent('İptal', `${ord.qty || 1}x ${ord.brand} · ${ord.deposit} TL kredi`); render();
+  logEvent('90 sn İptal', `${ord.qty || 1}x ${ord.brand} · ${ord.deposit} TL kredi`); render();
 }
 
-function setRadius(id, inside) { const ord = state.orders.find(x => x.id === id); if (ord) { ord.inRadius = inside; renderActiveOrder(); } }
+function setRadius(id, inside) {
+  const ord = state.orders.find(x => x.id === id);
+  if (ord) { ord.inRadius = inside; ord.gpsNote = inside ? 'Manuel doğrulandı' : ''; renderActiveOrder(); }
+}
+
+function checkRealGPS(id) {
+  const ord = state.orders.find(x => x.id === id);
+  if (!ord) return;
+  if (!navigator.geolocation) { alert('Tarayıcı konum desteklemiyor, manuel butonu kullanabilirsin.'); return; }
+  ord.gpsNote = 'Konum ölçülüyor...'; renderActiveOrder();
+  navigator.geolocation.getCurrentPosition(pos => {
+    const R = 6371000, dLat = (ord.lat - pos.coords.latitude) * Math.PI / 180, dLng = (ord.lng - pos.coords.longitude) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(pos.coords.latitude * Math.PI / 180) * Math.cos(ord.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+    const dist = Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    ord.distanceText = dist < 1000 ? `${dist} m` : `${(dist / 1000).toFixed(1)} km`;
+    ord.inRadius = dist <= 100;
+    ord.gpsNote = ord.inRadius ? 'GPS: Mağaza yarıçapındasın' : 'GPS: Henüz 100 m dışındasın';
+    renderActiveOrder();
+  }, () => {
+    ord.gpsNote = 'GPS izni alınamadı, manuel seçebilirsin.'; renderActiveOrder();
+  }, { timeout: 6000 });
+}
+
 function markOnWay(id) { const ord = state.orders.find(x => x.id === id); if (ord && ord.status === 'active') { ord.onWay = true; logEvent('Yoldayım', `${ord.qty || 1}x ${ord.brand}`); render(); } }
 
 function claimRefund(id) {
@@ -313,7 +376,8 @@ function triggerNoShow(id) {
   const ord = state.orders.find(x => x.id === id);
   if (!ord || ord.status !== 'active') return;
   ord.status = 'noshow'; ord.remainingSec = 0; const o = state.offers.find(x => x.id === ord.offerId); if (o) o.stock += (ord.qty || 1);
-  state.ledger.platformNoShowRetained += ord.deposit; logEvent('No-Show', `${ord.qty || 1}x ${ord.brand} · ${ord.deposit} TL uygulamada`); render();
+  state.ledger.platformRetained += ord.deposit;
+  logEvent('Gelmedi (Süre Doldu)', `${ord.qty || 1}x ${ord.brand} · Stok geri açıldı, ${ord.deposit} TL yandı`); render();
 }
 
 function toggleReady(id) { const ord = state.orders.find(x => x.id === id); if (ord && ord.status === 'active') { ord.ready = !ord.ready; render(); } }
@@ -323,10 +387,24 @@ function finishDelivery(ord, method, via, manualName = '') {
   if (method === 'Nakit') state.ledger.counterCash += ord.remaining; else state.ledger.counterPos += ord.remaining;
   if (via === 'Manuel') state.ledger.manualCount += 1;
   state.receipt = { brand: ord.brand, title: ord.title, qty: ord.qty || 1, remaining: ord.remaining, method, via, manualName, shift: state.shiftId, time: nowTime() };
-  logEvent('Teslim', `${ord.qty || 1}x ${ord.brand} (${method})`); render();
+  logEvent('Teslim', `${ord.qty || 1}x ${ord.brand} (${via} · ${method})`); render();
 }
 
-function verifyPin(id) { const ord = state.orders.find(x => x.id === id); if (!ord) return; if ((document.getElementById('pin_' + id)?.value || '').trim() !== ord.pin) { alert('PIN eşleşmedi.'); return; } finishDelivery(ord, 'POS', 'PIN'); }
+function verifyPin(id) {
+  const ord = state.orders.find(x => x.id === id); if (!ord) return;
+  if ((document.getElementById('pin_' + id)?.value || '').trim() !== ord.pin) { alert('PIN eşleşmedi.'); return; }
+  finishDelivery(ord, document.getElementById('pm_' + id)?.value || 'POS', 'PIN');
+}
+function verifyBackup(id) {
+  const ord = state.orders.find(x => x.id === id);
+  const c = (document.getElementById('pin_' + id)?.value || '').trim().toUpperCase();
+  if (!ord || c !== ord.backup) { alert(`Yedek kod eşleşmedi (${ord ? ord.backup : ''}).`); return; }
+  finishDelivery(ord, document.getElementById('pm_' + id)?.value || 'POS', 'Yedek Kod');
+}
+function verifyManual(id) {
+  const ord = state.orders.find(x => x.id === id); if (!ord) return;
+  finishDelivery(ord, document.getElementById('pm_' + id)?.value || 'Nakit', 'Manuel', 'Kasiyer Onayı');
+}
 
 function updateLockHint() { const m = Number(document.getElementById('pubClosingMin')?.value || 25); document.getElementById('smartLockHint').textContent = `Akıllı kilit önerisi: ${lockSec(m) / 60} dk`; }
 function publishOffer() {
@@ -336,7 +414,7 @@ function publishOffer() {
   const closingMin = Math.max(5, Number(document.getElementById('pubClosingMin').value) || 25);
   if (!c || !price) return;
   const base = state.offers.find(o => o.brand === c.brand) || state.offers[0];
-  state.offers.unshift({ id: 'o_' + Math.random().toString(36).slice(2, 7), brand: c.brand, district: base.district, address: base.address, distanceText: base.distanceText || '~200 m', category: c.category, title: c.name, oldPrice: c.oldPrice, price, stock, closingMin, fav: false, paused: false, img: base.img, svg: base.svg });
+  state.offers.unshift({ id: 'o_' + Math.random().toString(36).slice(2, 7), brand: c.brand, district: base.district, address: base.address, distanceText: base.distanceText || '~200 m', lat: base.lat, lng: base.lng, category: c.category, title: c.name, oldPrice: c.oldPrice, price, stock, closingMin, fav: false, paused: false, img: base.img, svg: base.svg });
   logEvent('Vitrinde', `${c.brand} · ${c.name} (${stock} stok)`); render();
 }
 
@@ -348,12 +426,17 @@ function openLogs() {
 }
 function closeModal() { document.getElementById('modalBackdrop').classList.add('hidden'); }
 
+function renderHistory(elId) {
+  const closed = state.orders.filter(o => o.status !== 'active');
+  document.getElementById(elId).innerHTML = closed.length ? closed.map(o => `<div class="log-item"><div class="row"><b>${o.qty || 1}x ${o.brand}</b><span class="pill ${o.status === 'completed' ? 'ok' : (o.status === 'noshow' ? 'bad' : 'warn')}">${statusLabel(o.status)}</span></div><div class="muted">${o.title} · Ön ödeme: ${o.deposit} TL · Kalan: ${o.remaining} TL</div></div>`).join('') : '<div class="muted">Henüz tamamlanan veya kapanan işlem yok.</div>';
+}
+
 function renderActiveOrder() {
   const tabs = document.getElementById('activeOrderTabs'); const card = document.getElementById('activeOrderCard');
   const active = state.orders.filter(o => o.status === 'active');
   if (!active.length) {
     tabs.innerHTML = '';
-    card.innerHTML = state.receipt ? `<div class="receipt"><strong>Son Teslimat Fişi</strong><span>${state.receipt.qty}x ${state.receipt.brand} · ${state.receipt.title}</span><span>Kasada Tahsil (%85, ${state.receipt.method}): <b>${state.receipt.remaining} TL</b></span></div>` : '<div class="muted">Aktif rezervasyon yok. Aşağıdan adet seçip %15 ön ödeme ile kilitleyebilirsin.</div>';
+    card.innerHTML = state.receipt ? `<div class="receipt"><strong>Son Teslimat Fişi</strong><span>${state.receipt.qty}x ${state.receipt.brand} · ${state.receipt.title}</span><span>Kasada Tahsil (%85, ${state.receipt.method} · ${state.receipt.via}): <b>${state.receipt.remaining} TL</b></span></div>` : '<div class="muted">Aktif rezervasyon yok. Aşağıdan adet seçip %15 ön ödeme ile kilitleyebilirsin.</div>';
     return;
   }
   if (!active.some(o => o.id === state.selectedOrderId)) state.selectedOrderId = active[0].id;
@@ -361,7 +444,19 @@ function renderActiveOrder() {
   tabs.innerHTML = active.map(o => `<button class="chip ${o.id === ord.id ? 'active' : ''}" onclick="state.selectedOrderId='${o.id}';renderActiveOrder();">${o.qty || 1}x ${o.brand}</button>`).join('');
   const m = Math.floor(ord.remainingSec / 60); const s = String(ord.remainingSec % 60).padStart(2, '0');
   const elapsed = Math.floor((Date.now() - ord.createdAt) / 1000); const canCancel = elapsed <= 90;
-  card.innerHTML = `<div class="order-box"><div class="row"><div><strong>${ord.qty || 1}x ${ord.brand} · ${ord.title}</strong><div class="muted">${ord.ready ? 'Paket Hazır ✓' : 'Hazırlanıyor'}</div></div><span class="pill warn" id="t_${ord.id}">${m}:${s}</span></div><div class="grid2"><button class="chip ${!ord.inRadius ? 'active' : ''}" onclick="setRadius('${ord.id}',false)">Uzakta (&gt;100m)</button><button class="chip ${ord.inRadius ? 'active' : ''}" onclick="setRadius('${ord.id}',true)">Mağaza Yarıçapında</button></div><div class="card" style="padding:10px;"><div class="row"><div><div class="muted">Konum Kilidi Açık · ${ord.distanceText || '~200 m'}</div><div><b>${ord.address}</b></div></div><a class="btn dark" style="text-decoration:none;padding:8px 10px;font-size:12px;" href="https://maps.google.com/?q=${encodeURIComponent(ord.address)}" target="_blank" rel="noopener">Haritada Aç</a></div><div class="grid2" style="margin-top:8px;"><button class="btn dark" onclick="markOnWay('${ord.id}')">${ord.onWay ? 'Yoldayım ✓' : 'Yoldayım Bildir'}</button><button class="btn" onclick="triggerNoShow('${ord.id}')">No-Show Test</button></div></div><div class="card" style="padding:10px;text-align:center;"><div class="mono" style="font-size:24px;letter-spacing:3px;">${ord.inRadius ? ord.pin : '••••••'}</div><div class="muted">Yedek: ${ord.backup} · Kalan: <b>${ord.remaining} TL</b></div></div><div class="grid2"><button class="btn" ${canCancel ? '' : 'disabled'} onclick="cancel90('${ord.id}')">${canCancel ? `90 sn İptal (${90 - elapsed}s)` : 'İptal Doldu'}</button><button class="btn danger" ${ord.inRadius && state.weeklyRefundQuota > 0 ? '' : 'disabled'} onclick="claimRefund('${ord.id}')">İade (${state.weeklyRefundQuota}/2)</button></div></div>`;
+  card.innerHTML = `<div class="order-box">
+    ${ord.remainingSec <= 30 ? '<div class="warn-strip">Son 30 saniye! Süre dolarsa sipariş "Gelmedi (Süre Doldu)" sayılır ve stok geri açılır.</div>' : ''}
+    <div class="row"><div><strong>${ord.qty || 1}x ${ord.brand} · ${ord.title}</strong><div class="muted">${ord.ready ? 'Paket Hazır ✓' : 'Hazırlanıyor'}</div></div><span class="pill ${ord.remainingSec <= 30 ? 'bad' : 'warn'}" id="t_${ord.id}">${m}:${s}</span></div>
+    <div class="grid2"><button class="chip ${!ord.inRadius ? 'active' : ''}" onclick="setRadius('${ord.id}',false)">Uzakta (&gt;100m)</button><button class="chip ${ord.inRadius ? 'active' : ''}" onclick="setRadius('${ord.id}',true)">Mağaza Yarıçapında</button></div>
+    <button class="chip" style="width:100%;" onclick="checkRealGPS('${ord.id}')">GPS ile Gerçek Mesafe Ölç ${ord.gpsNote ? `· ${ord.gpsNote}` : ''}</button>
+    <div class="card" style="padding:10px;">
+      <div class="row"><div><div class="muted">Konum Kilidi Açık · ${ord.distanceText || '~200 m'}</div><div><b>${ord.address}</b></div></div><a class="btn dark" style="text-decoration:none;padding:8px 10px;font-size:12px;" href="https://maps.google.com/?q=${encodeURIComponent(ord.address)}" target="_blank" rel="noopener">Haritada Aç</a></div>
+      <div class="grid2" style="margin-top:8px;"><button class="btn dark" onclick="markOnWay('${ord.id}')">${ord.onWay ? 'Yoldayım ✓' : 'Yoldayım Bildir'}</button><button class="btn danger" onclick="triggerNoShow('${ord.id}')">Gelmedi Testi</button></div>
+      <div class="muted" style="margin-top:6px;">Gelmedi (Süre Doldu): Müşteri gelmezse stok geri açılır, ön ödeme yanar.</div>
+    </div>
+    <div class="card" style="padding:10px;text-align:center;"><div class="mono" style="font-size:24px;letter-spacing:3px;">${ord.inRadius ? ord.pin : '••••••'}</div><div class="muted">Yedek: ${ord.backup} · Kalan: <b>${ord.remaining} TL</b></div></div>
+    <div class="grid2"><button class="btn" ${canCancel ? '' : 'disabled'} onclick="cancel90('${ord.id}')">${canCancel ? `90 sn İptal (${90 - elapsed}s)` : 'İptal Doldu'}</button><button class="btn danger" ${ord.inRadius && state.weeklyRefundQuota > 0 ? '' : 'disabled'} onclick="claimRefund('${ord.id}')">İade (${state.weeklyRefundQuota}/2)</button></div>
+  </div>`;
 }
 
 function renderOffers() {
@@ -369,12 +464,17 @@ function renderOffers() {
   document.getElementById('catChips').innerHTML = cats.map(c => `<button class="chip ${state.category === c ? 'active' : ''}" onclick="state.category='${c}';renderOffers();">${c}</button>`).join('');
   const list = state.offers.filter(o => (state.category === 'Tümü' || o.category === state.category) && (!state.favOnly || o.fav));
   document.getElementById('offersList').innerHTML = list.map(o => {
-    const qty = getQty(o);
-    const total = o.price * (qty || 1);
-    const dep = Math.round(total * 0.15);
-    const rem = total - dep;
+    const qty = getQty(o), maxQ = getMaxQty(o), total = o.price * (qty || 1), dep = Math.round(total * 0.15), rem = total - dep;
+    const creditApply = state.useCredit ? Math.min(state.customerCredit, dep) : 0;
+    const payNow = dep - creditApply;
     const pct = Math.round((1 - o.price / o.oldPrice) * 100);
-    return `<div class="offer"><div class="media"><img src="${o.img}" alt="${o.title}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{innerHTML:decodeURIComponent('${encodeURIComponent(o.svg)}')}))" /><div class="media-top"><span class="brand-tag" style="background:${BRAND_COLORS[o.brand] || '#111827'}">${o.brand}</span><div class="row"><span class="disc-tag">-%${pct}</span><button class="chip" style="padding:4px 8px;" onclick="toggleFav('${o.id}')">${o.fav ? '♥' : '♡'}</button></div></div><div class="media-bot">${o.closingMin <= 30 ? '<span class="pill bad">Son Çağrı</span>' : '<span></span>'}<span class="timer-tag">${lockSec(o.closingMin) / 60}:00 kilit</span></div></div><div class="offer-body"><strong>${o.title}</strong><div class="muted">${o.category} · ${o.district} (${o.distanceText || '~200 m'}) · Kapanışa ${o.closingMin} dk</div><div class="row"><div class="price-line"><span class="price-now">${o.price} TL</span><span class="price-old">${o.oldPrice} TL</span><span class="pill ok">Stok: ${o.stock}</span></div><div class="qty-box"><button ${qty <= 1 ? 'disabled' : ''} onclick="changeQty('${o.id}', -1)">−</button><span>${qty}</span><button ${qty >= o.stock ? 'disabled' : ''} onclick="changeQty('${o.id}', 1)">+</button></div></div><div class="split"><div><span class="muted">Ön Ödeme (%15${qty > 1 ? ` · ${qty} adet` : ''})</span><div><b>${dep} TL</b></div></div><div><span class="muted">Kasada Kalan (%85)</span><div><b>${rem} TL</b></div></div></div><button class="btn primary" ${o.paused || o.stock <= 0 ? 'disabled' : ''} onclick="payDeposit('${o.id}')">${o.stock > 0 ? `${qty} Adet Ön Ödeme (${dep} TL) &amp; Konumu Aç` : 'Tükendi'}</button></div></div>`;
+    return `<div class="offer"><div class="media"><img src="${o.img}" alt="${o.title}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{innerHTML:decodeURIComponent('${encodeURIComponent(o.svg)}')}))" /><div class="media-top"><span class="brand-tag" style="background:${BRAND_COLORS[o.brand] || '#111827'}">${o.brand}</span><div class="row"><span class="disc-tag">-%${pct}</span><button class="chip" style="padding:4px 8px;" onclick="toggleFav('${o.id}')">${o.fav ? '♥' : '♡'}</button></div></div><div class="media-bot">${o.paused ? '<span class="pill warn">Duraklatıldı</span>' : (o.closingMin <= 30 ? '<span class="pill bad">Son Çağrı</span>' : '<span></span>')}<span class="timer-tag">${lockSec(o.closingMin) / 60}:00 kilit</span></div></div>
+      <div class="offer-body"><strong>${o.title}</strong><div class="muted">${o.category} · ${o.district} (${o.distanceText || '~200 m'}) · Kapanışa ${o.closingMin} dk</div>
+      <div class="row"><div class="price-line"><span class="price-now">${o.price} TL</span><span class="price-old">${o.oldPrice} TL</span><span class="pill ok">Stok: ${o.stock}</span></div>
+      <div class="qty-box"><button ${qty <= 1 ? 'disabled' : ''} onclick="changeQty('${o.id}', -1)">−</button><span>${qty}</span><button ${qty >= maxQ ? 'disabled' : ''} onclick="changeQty('${o.id}', 1)">+</button></div></div>
+      <div class="split"><div><span class="muted">Ön Ödeme (%15${qty > 1 ? ` · ${qty} adet` : ''})</span><div><b>${dep} TL</b></div></div><div><span class="muted">Kasada Kalan (%85)</span><div><b>${rem} TL</b></div></div></div>
+      ${state.customerCredit > 0 ? `<label class="credit-toggle"><input type="checkbox" ${state.useCredit ? 'checked' : ''} onchange="toggleUseCredit()" /><span>Krediden Düş (-${creditApply || Math.min(state.customerCredit, dep)} TL)</span></label>` : ''}
+      <button class="btn primary" ${o.paused || o.stock <= 0 ? 'disabled' : ''} onclick="payDeposit('${o.id}')">${o.paused ? 'Geçici Duraklatıldı' : (o.stock > 0 ? `${qty} Adet Ön Ödeme (${payNow} TL) &amp; Konumu Aç` : 'Tükendi')}</button></div></div>`;
   }).join('');
 }
 
@@ -385,20 +485,24 @@ function renderMerchant() {
   document.getElementById('onWayBannerWrap').innerHTML = onWay.length ? `<section class="banner-onway"><strong>${onWay.length} müşteri yolda</strong>${onWay.map(o => `<div class="row"><span>${o.qty || 1}x ${o.brand} · PIN ${o.pin.slice(0,3)}***</span><button class="btn" onclick="toggleReady('${o.id}')">${o.ready ? 'Hazır ✓' : 'Paketi Hazırla'}</button></div>`).join('')}</section>` : '';
   const L = state.ledger; const counterTotal = L.counterCash + L.counterPos;
   const reportText = state.storeReportCount >= 2 ? `-${(state.storeReportCount - 1) * 0.3} kesinleşti` : (state.storeReportCount === 1 ? 'İnceleniyor (1/2)' : '0 ihbar');
-  document.getElementById('kpiGrid').innerHTML = `<div class="kpi"><div class="lbl">KASADA TAHSİL (%85)</div><div class="val">${counterTotal} TL</div></div><div class="kpi"><div class="lbl">TESLİMAT / MANUEL</div><div class="val">${L.completedCount} (${L.manualCount})</div></div><div class="kpi"><div class="lbl">GÜVEN PUANI</div><div class="val">${state.storeTrust.toFixed(1)} ★</div></div><div class="kpi"><div class="lbl">İADE / KREDİ</div><div class="val">${L.refundsIssued} TL</div></div>`;
+  document.getElementById('kpiGrid').innerHTML = `<div class="kpi"><div class="lbl">KASADA TAHSİL (%85)</div><div class="val">${counterTotal} TL</div></div><div class="kpi"><div class="lbl">TESLİMAT / MANUEL</div><div class="val">${L.completedCount} (${L.manualCount})</div></div><div class="kpi"><div class="lbl">GÜVEN PUANI</div><div class="val">${state.storeTrust.toFixed(1)} ★</div></div><div class="kpi"><div class="lbl">İADE / GELMEDİ</div><div class="val">${L.refundsIssued} / ${L.platformRetained} TL</div></div>`;
   const pending = state.orders.filter(o => o.status === 'active');
   document.getElementById('pendingCountPill').textContent = `${pending.length} bekleyen`;
-  document.getElementById('pendingOrdersList').innerHTML = pending.length ? pending.map(o => `<div class="order-box" style="margin-bottom:8px;"><div class="row"><div><strong>${o.qty || 1}x ${o.brand} · ${o.title}</strong><div class="muted">PIN: ${o.pin.slice(0,3)}*** · Kalan: ${o.remaining} TL</div></div><button class="chip ${o.ready ? 'active' : ''}" onclick="toggleReady('${o.id}')">${o.ready ? 'Hazır ✓' : 'Hazırla'}</button></div><div class="grid2"><input id="pin_${o.id}" placeholder="6 haneli PIN" /><button class="btn ok" onclick="verifyPin('${o.id}')">Doğrula</button></div></div>`).join('') : '<div class="muted">Bekleyen sipariş yok.</div>';
-  document.getElementById('ledgerSummary').innerHTML = `<div>Kasada Tahsil (%85): <b>${counterTotal} TL</b> (Nakit: ${L.counterCash} · POS: ${L.counterPos})</div><div>İade / Kredi Çıkışı: <b>${L.refundsIssued} TL</b> · İhbar: <b>${reportText}</b></div><div style="border-top:1px solid var(--line);padding-top:6px;">Net Mağaza Kazancı: <b>${counterTotal} TL</b></div>`;
+  document.getElementById('pendingOrdersList').innerHTML = pending.length ? pending.map(o => `<div class="order-box" style="margin-bottom:8px;">
+    <div class="row"><div><strong>${o.qty || 1}x ${o.brand} · ${o.title}</strong><div class="muted">PIN: ${o.pin.slice(0,3)}*** · Yedek: ${o.backup} · Kalan: ${o.remaining} TL</div></div><button class="chip ${o.ready ? 'active' : ''}" onclick="toggleReady('${o.id}')">${o.ready ? 'Hazır ✓' : 'Hazırla'}</button></div>
+    <div class="grid2"><input id="pin_${o.id}" placeholder="6 haneli PIN veya YDK-XXXX" /><select id="pm_${o.id}"><option value="POS">POS</option><option value="Nakit">Nakit</option></select></div>
+    <div class="grid3"><button class="btn ok" onclick="verifyPin('${o.id}')">PIN Onay</button><button class="btn dark" onclick="verifyBackup('${o.id}')">Yedek Kod</button><button class="btn" onclick="verifyManual('${o.id}')">Manuel</button></div>
+  </div>`).join('') : '<div class="muted">Bekleyen sipariş yok.</div>';
+  document.getElementById('merchantOffersList').innerHTML = state.offers.map(o => `<div class="log-item"><div class="row"><span><b>${o.brand}</b> · Stok: ${o.stock}</span><span class="pill ${o.paused ? 'warn' : 'ok'}">${o.paused ? 'Duraklatıldı' : 'Yayında'}</span></div><div class="grid3" style="margin-top:6px;"><button class="chip" onclick="adjustOfferStock('${o.id}', -1)">Stok -1</button><button class="chip" onclick="adjustOfferStock('${o.id}', 0, true)">Sıfırla (0)</button><button class="chip ${o.paused ? 'active' : ''}" onclick="toggleOfferPause('${o.id}')">${o.paused ? 'Başlat' : 'Duraklat'}</button></div></div>`).join('');
+  document.getElementById('ledgerSummary').innerHTML = `<div>Kasada Tahsil (%85): <b>${counterTotal} TL</b> (Nakit: ${L.counterCash} · POS: ${L.counterPos})</div><div>İade: <b>${L.refundsIssued} TL</b> · Gelmedi (Yanan): <b>${L.platformRetained} TL</b> · İhbar: <b>${reportText}</b></div><div style="border-top:1px solid var(--line);padding-top:6px;">Net Mağaza Kazancı: <b>${counterTotal} TL</b></div>`;
   document.getElementById('menuSelect').innerHTML = state.catalog.map(c => `<option value="${c.id}">${c.brand} — ${c.name} (${c.oldPrice} TL)</option>`).join('');
-  syncMenuPrice(); updateLockHint();
-  document.getElementById('catalogList').innerHTML = state.catalog.map(c => `<div class="row log-item"><span><b>${c.brand}</b> · ${c.name}</span><span class="muted">${c.oldPrice} TL</span></div>`).join('');
+  syncMenuPrice(); updateLockHint(); renderHistory('merchantHistoryList');
 }
 
 function syncMenuPrice() { const c = state.catalog.find(x => x.id === document.getElementById('menuSelect')?.value); if (c) document.getElementById('pubNewPrice').value = Math.round(c.oldPrice * 0.65); }
-function render() { document.getElementById('creditPill').textContent = `Kredi: ${state.customerCredit} TL`; renderActiveOrder(); renderOffers(); if (state.view === 'merchant') renderMerchant(); }
+function render() { document.getElementById('creditPill').textContent = `Kredi: ${state.customerCredit} TL`; renderActiveOrder(); renderOffers(); renderHistory('customerHistoryList'); if (state.view === 'merchant') renderMerchant(); }
 document.getElementById('modalBackdrop').classList.add('hidden');
-setInterval(() => { state.orders.forEach(o => { if (o.status === 'active' && o.remainingSec > 0) { o.remainingSec -= 1; const el = document.getElementById('t_' + o.id); if (el) el.textContent = `${Math.floor(o.remainingSec / 60)}:${String(o.remainingSec % 60).padStart(2, '0')}`; if (o.remainingSec === 0) triggerNoShow(o.id); } }); }, 1000);
+setInterval(() => { state.orders.forEach(o => { if (o.status === 'active' && o.remainingSec > 0) { o.remainingSec -= 1; const el = document.getElementById('t_' + o.id); if (el) el.textContent = `${Math.floor(o.remainingSec / 60)}:${String(o.remainingSec % 60).padStart(2, '0')}`; if (o.remainingSec === 30) renderActiveOrder(); if (o.remainingSec === 0) triggerNoShow(o.id); } }); }, 1000);
 render();
 </script>
 </body>

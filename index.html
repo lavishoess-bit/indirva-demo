@@ -372,6 +372,7 @@
                 ${primaryRes.qty}× ${primaryRes.title}<br/>
                 Ön ödeme: <strong>${formatTL(primaryRes.prepay)}</strong> · Mağazada kalan: <strong>${formatTL(primaryRes.remaining)}</strong>
               </div>
+              <div class="verify-banner err" style="margin-bottom:10px;">İade koşulu: İlk 2 dakikada iptal edersen tam iade. Sonrasında iptal edersen veya gelmezsen ön ödeme iade edilmez.</div>
               <div class="btn-row">
                 <button class="btn btn-dark" type="button" data-open-maps="${primaryRes.id}">Yol Tarifi (Yaya)</button>
                 <button class="btn btn-rose-soft" type="button" data-cancel-res="${primaryRes.id}">İptal Et</button>
@@ -894,11 +895,9 @@
           }
         });
 
-        let resChanged = false;
         state.reservations.forEach(r => {
           if ((r.status === "active" || r.status === "verified") && r.remainingSec > 0) {
             r.remainingSec -= 1;
-            resChanged = true;
             const pill = document.querySelector(`[data-res-timer="${r.id}"]`);
             if (pill) {
               const mins = String(Math.floor(r.remainingSec / 60)).padStart(2, "0");
@@ -910,7 +909,6 @@
         });
 
         if (dealExpiredNow && state.mode === "customer") render();
-        if (resChanged && state.mode === "merchant") render();
       }, 1000);
 
       render();

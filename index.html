@@ -218,17 +218,17 @@
   <script>
     (function () {
       const DEALS_SEED = [
-        { id: "sb-1", store: "Starbucks", branch: "Bağcılar Meydan", category: "Kahve", title: "Iced Caffè Latte (Grande) & Kruvasan", price: 185, oldPrice: 285, stock: 4, distanceM: 180, dealSec: 22 * 60 + 40, lat: 41.0341, lng: 28.8568, img: "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=400&q=75" },
-        { id: "kd-1", store: "Kahve Dünyası", branch: "Bağcılar Meydan", category: "Tatlı", title: "Türk Kahvesi & Fındık Kremalı Tart", price: 110, oldPrice: 160, stock: 6, distanceM: 240, dealSec: 35 * 60 + 15, lat: 41.0348, lng: 28.8576, img: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=400&q=75" },
-        { id: "el-1", store: "Espressolab", branch: "Bağcılar Meydan", category: "Sandviç", title: "Soğuk Americano & Sandviç Menü", price: 135, oldPrice: 205, stock: 5, distanceM: 310, dealSec: 4 * 60 + 50, lat: 41.0334, lng: 28.8559, img: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=400&q=75" },
-        { id: "sbk-1", store: "Sarıyer Börekçisi", branch: "Bağcılar Meydan", category: "Fırın", title: "Karışık Börek Tabağı & Ayran", price: 95, oldPrice: 140, stock: 7, distanceM: 150, dealSec: 28 * 60 + 5, lat: 41.0345, lng: 28.8562, img: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=75" }
+        { id: "sb-1", store: "Köşe Kahve", branch: "Bağcılar Meydan", category: "Kahve", title: "Iced Caffè Latte (Grande) & Kruvasan", price: 185, oldPrice: 285, stock: 4, distanceM: 180, dealSec: 22 * 60 + 40, lat: 41.0341, lng: 28.8568, img: "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=400&q=75" },
+        { id: "kd-1", store: "Fincan Evi", branch: "Bağcılar Meydan", category: "Tatlı", title: "Türk Kahvesi & Fındık Kremalı Tart", price: 110, oldPrice: 160, stock: 6, distanceM: 240, dealSec: 35 * 60 + 15, lat: 41.0348, lng: 28.8576, img: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=400&q=75" },
+        { id: "el-1", store: "Demlik Lab", branch: "Bağcılar Meydan", category: "Sandviç", title: "Soğuk Americano & Sandviç Menü", price: 135, oldPrice: 205, stock: 5, distanceM: 310, dealSec: 4 * 60 + 50, lat: 41.0334, lng: 28.8559, img: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=400&q=75" },
+        { id: "sbk-1", store: "Mahalle Fırını", branch: "Bağcılar Meydan", category: "Fırın", title: "Karışık Börek Tabağı & Ayran", price: 95, oldPrice: 140, stock: 7, distanceM: 150, dealSec: 28 * 60 + 5, lat: 41.0345, lng: 28.8562, img: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=75" }
       ];
 
       const STORE_AUTH = {
-        "Starbucks": { id: "starbucks", pass: "1234" },
-        "Kahve Dünyası": { id: "kahvedunyasi", pass: "1234" },
-        "Espressolab": { id: "espressolab", pass: "1234" },
-        "Sarıyer Börekçisi": { id: "sariyer", pass: "1234" }
+        "Köşe Kahve": { id: "kosekahve", pass: "1234" },
+        "Fincan Evi": { id: "fincanevi", pass: "1234" },
+        "Demlik Lab": { id: "demliklab", pass: "1234" },
+        "Mahalle Fırını": { id: "mahallefirini", pass: "1234" }
       };
 
       const DEFAULT_CARDS = [{ id: "c-1", label: "Visa", last4: "4512", exp: "08/28" }];
@@ -374,7 +374,7 @@
               </div>
               <div class="btn-row">
                 <button class="btn btn-dark" type="button" data-open-maps="${primaryRes.id}">Yol Tarifi (Yaya)</button>
-                <button class="btn btn-rose-soft" type="button" data-cancel-res="${primaryRes.id}">İptal / Gelmedi</button>
+                <button class="btn btn-rose-soft" type="button" data-cancel-res="${primaryRes.id}">İptal Et</button>
               </div>
             </div>
           `;
@@ -469,7 +469,7 @@
         });
         container.querySelectorAll("[data-lock]").forEach(btn => { btn.onclick = () => openPayModal(btn.dataset.lock); });
         container.querySelectorAll("[data-open-maps]").forEach(btn => { btn.onclick = () => openMapsModal(btn.dataset.openMaps); });
-        container.querySelectorAll("[data-cancel-res]").forEach(btn => { btn.onclick = () => cancelReservation(btn.dataset.cancelRes, "Gelmedi"); });
+        container.querySelectorAll("[data-cancel-res]").forEach(btn => { btn.onclick = () => customerCancel(btn.dataset.cancelRes); });
       }
 
       function renderMerchant(container) {
@@ -522,6 +522,8 @@
           let badge = `<span class="status-badge status-active">${mins}:${secs}</span>`;
           if (r.status === "verified") badge = `<span class="status-badge status-verified">Kod Onaylı</span>`;
           if (r.status === "delivered") badge = `<span class="status-badge status-done">Teslim Edildi</span>`;
+          if (r.status === "cancelled") badge = `<span class="status-badge status-noshow">İptal · İade</span>`;
+          if (r.status === "latecancel") badge = `<span class="status-badge status-noshow">Geç İptal</span>`;
           if (r.status === "noshow") badge = `<span class="status-badge status-noshow">Gelmedi</span>`;
 
           return `
@@ -766,6 +768,7 @@
           ${cardsHtml}
           <button class="btn" id="toggleAddCardBtn" type="button" style="width:100%;margin-bottom:8px;">+ Yeni Kart Ekle</button>
           ${addCardHtml}
+          <div class="section-sub" style="margin-top:8px;">İlk 2 dakika içinde iptal edersen ön ödemenin tamamı iade edilir. Sonrasında iptal edersen veya gelmezsen iade edilmez.</div>
           <button class="btn btn-emerald" id="confirmPayBtn" type="button" style="width:100%;margin-top:6px;">
             Ön Ödemeyi Onayla (${formatTL(prepay)})
           </button>
@@ -832,14 +835,27 @@
         document.getElementById("mapsBackdrop").classList.add("open");
       }
 
-      function cancelReservation(resId, reason) {
+      function customerCancel(resId) {
         const res = state.reservations.find(r => r.id === resId);
         if (!res || (res.status !== "active" && res.status !== "verified")) return;
-        res.status = "noshow";
+        const free = res.status === "active" && res.remainingSec > 600 - 120;
+        const msg = free
+          ? `Rezervasyon iptal edilsin mi? ${formatTL(res.prepay)} iade edilecek.`
+          : `İade süresi doldu. İptal edersen ${formatTL(res.prepay)} iade edilmez. Devam edilsin mi?`;
+        if (!window.confirm(msg)) return;
+        // Onay penceresi açıkken süre değişmiş olabilir
+        if (free && res.remainingSec <= 600 - 120) return customerCancel(resId);
+        cancelReservation(resId, free ? "İptal (iade edildi)" : "Geç iptal (iade yok)", free ? "cancelled" : "latecancel");
+      }
+
+      function cancelReservation(resId, reason, status = "noshow") {
+        const res = state.reservations.find(r => r.id === resId);
+        if (!res || (res.status !== "active" && res.status !== "verified")) return;
+        res.status = status;
         const deal = state.deals.find(d => d.id === res.dealId);
         if (deal) deal.stock += res.qty;
         const st = state.statsByStore[res.store] || Object.assign({}, EMPTY_STATS);
-        st.noshowCount += 1;
+        if (status === "noshow") st.noshowCount += 1;
         state.statsByStore[res.store] = st;
         writeStore("indirva_stats_v1", state.statsByStore);
         addEvent(`${reason}: ${res.code} (${res.store})`);

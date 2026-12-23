@@ -108,7 +108,7 @@
     .qty-box { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); height: 32px; }
     .qty-btn { width: 28px; height: 100%; border: none; background: transparent; font-size: 15px; font-weight: 800; color: var(--text); cursor: pointer; }
     .qty-val { min-width: 22px; text-align: center; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .lock-btn { background: var(--ink); color: #ffffff; border: none; border-radius: 10px; height: 32px; padding: 0 14px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .lock-btn { background: var(--ink); color: #ffffff; border: none; border-radius: 10px; height: 32px; padding: 0 12px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
     .lock-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
@@ -399,7 +399,7 @@
                       <span class="qty-val">${qty}</span>
                       <button class="qty-btn" type="button" data-qty-plus="${deal.id}">+</button>
                     </div>
-                    <button class="lock-btn" type="button" data-lock="${deal.id}" ${deal.stock < 1 ? "disabled" : ""}>Kilitle</button>
+                    <button class="lock-btn" type="button" data-lock="${deal.id}" ${deal.stock < 1 ? "disabled" : ""}>Rezerve Et</button>
                   </div>
                 </div>
               </div>
@@ -564,7 +564,7 @@
             </div>
 
             <div class="kpi-grid">
-              <div class="kpi-box"><div class="kpi-label">Aktif Kilit</div><div class="kpi-val">${openList.length}</div></div>
+              <div class="kpi-box"><div class="kpi-label">Aktif Rezervasyon</div><div class="kpi-val">${openList.length}</div></div>
               <div class="kpi-box"><div class="kpi-label">Bekleyen Ön Ödeme</div><div class="kpi-val">${formatTL(activePrepay)}</div></div>
               <div class="kpi-box"><div class="kpi-label">Komisyon (%10)</div><div class="kpi-val">${formatTL(commission)}</div></div>
             </div>
@@ -780,9 +780,9 @@
             id: "r-" + Date.now(), dealId: deal.id, store: deal.store, branch: deal.branch,
             title: deal.title, qty, code, prepay, remaining, remainingSec: 600, status: "active", lat: deal.lat, lng: deal.lng
           });
-          addEvent(`Rezervasyon kilitlendi: ${code} (${deal.store})`);
+          addEvent(`Rezervasyon oluşturuldu: ${code} (${deal.store})`);
           document.getElementById("payBackdrop").classList.remove("open");
-          showToast(`Kilitlendi · Kod: ${code}`);
+          showToast(`Rezerve edildi · Kod: ${code}`);
           render();
         };
       }

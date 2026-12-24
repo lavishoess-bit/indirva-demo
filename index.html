@@ -215,6 +215,7 @@
 
   <div class="toast" id="toast"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script>
     (function () {
       const DEALS_SEED = [
@@ -225,10 +226,10 @@
       ];
 
       const STORE_AUTH = {
-        "Köşe Kahve": { id: "kosekahve", pass: "1234" },
-        "Fincan Evi": { id: "fincanevi", pass: "1234" },
-        "Demlik Lab": { id: "demliklab", pass: "1234" },
-        "Mahalle Fırını": { id: "mahallefirini", pass: "1234" }
+        "Köşe Kahve": { id: "kosekahve" },
+        "Fincan Evi": { id: "fincanevi" },
+        "Demlik Lab": { id: "demliklab" },
+        "Mahalle Fırını": { id: "mahallefirini" }
       };
 
       const DEFAULT_CARDS = [{ id: "c-1", label: "Visa", last4: "4512", exp: "08/28" }];
@@ -495,8 +496,7 @@
             authCardHtml = `
               <div class="card" style="background:var(--surface-soft);margin-top:10px;margin-bottom:0;">
                 <div style="font-weight:800;margin-bottom:6px;">${selectedStore} Kasa Girişi</div>
-                <div class="section-sub" style="margin-bottom:8px;">Demo ID: <strong>${STORE_AUTH[selectedStore].id}</strong> · Şifre: <strong>${STORE_AUTH[selectedStore].pass}</strong></div>
-                <input class="input" id="storeIdInput" type="text" placeholder="Mağaza ID" style="margin-bottom:8px;" />
+                <input class="input" id="storeIdInput" type="email" autocapitalize="off" placeholder="E-posta" style="margin-bottom:8px;" />
                 <input class="input" id="storePassInput" type="password" placeholder="Şifre" style="margin-bottom:8px;" />
                 <button class="btn btn-dark" id="storeLoginBtn" type="button" style="width:100%;">Panele Giriş Yap</button>
                 ${state.loginError ? `<div class="verify-banner err">${state.loginError}</div>` : ""}
@@ -910,6 +910,145 @@
 
         if (dealExpiredNow && state.mode === "customer") render();
       }, 1000);
+
+      // ---- Sunucu bağlantısı ----
+      const URL_ = "https://aralpnbvuuhvyowlvrlz.supabase.co", KEY = "sb_publishable_dykmf0tSRm3pjfFLGhn4FA_p3oIMnsy";
+      const musteri = supabase.createClient(URL_, KEY, { auth: { storageKey: "indirva-musteri" } });
+      const esnaf = supabase.createClient(URL_, KEY, { auth: { storageKey: "indirva-esnaf" } });
+      const MAP = { "sb-1": "d1", "kd-1": "d2", "el-1": "d3", "sbk-1": "d4" };
+      const db = () => state.mode === "merchant" ? esnaf : musteri;
+      let signature = "", syncNo = 0, busy = false;
+      const baseRender = render, basePay = renderPayModal;
+      state.reservations = []; state.loggedInStores = {};
+
+      function fail(error) { if (error) showToast(error.message); return !!error; }
+
+      async function sync(force) {
+        const no = ++syncNo, mode = state.mode, c = db();
+        const { data: { session } } = await c.auth.getSession();
+        if (session) await c.rpc("expire_reservations");
+        const [d, s, r] = await Promise.all([
+          c.from("deals").select("*"), c.from("stores").select("*"),
+          session ? c.from("reservations").select("*").order("created_at", { ascending: false }) : { data: [] }
+        ]);
+        if (no !== syncNo || mode !== state.mode) return;
+        if (d.error || s.error || r.error) return showToast("Sunucuya ulaşılamadı");
+        state.deals.forEach(x => {
+          const row = d.data.find(y => y.id === MAP[x.id]);
+          if (row) { x.stock = row.stock; x.dealSec = Math.max(0, Math.round((Date.parse(row.ends_at) - Date.now()) / 1000)); }
+        });
+        const uid = session && session.user.id;
+        if (mode === "merchant") {
+          state.loggedInStores = {};
+          s.data.forEach(x => { if (uid && x.owner === uid) state.loggedInStores[x.name] = true; });
+        }
+        state.reservations = r.data
+          .map(x => {
+            const deal = state.deals.find(y => MAP[y.id] === x.deal_id);
+            const prepay = Number(x.prepay);
+            return { id: x.id, dealId: deal.id, store: deal.store, branch: deal.branch, title: deal.title,
+              qty: x.qty, code: x.code, prepay, remaining: Math.round((deal.price * x.qty - prepay) * 100) / 100,
+              remainingSec: Math.max(0, Math.round((Date.parse(x.expires_at) - Date.now()) / 1000)),
+              status: x.status, lat: deal.lat, lng: deal.lng, mine: x.user_id === uid };
+          })
+          .filter(x => mode === "merchant" ? state.loggedInStores[x.store] : x.mine);
+        Object.keys(STORE_AUTH).forEach(name => {
+          const st = Object.assign({}, EMPTY_STATS);
+          state.reservations.forEach(x => {
+            if (x.store !== name) return;
+            if (x.status === "noshow") st.noshowCount += 1;
+            if (x.status !== "delivered") return;
+            st.soldQty += x.qty; st.grossRevenue += x.prepay + x.remaining;
+            st.collectedPrepay += x.prepay; st.collectedBalance += x.remaining;
+          });
+          state.statsByStore[name] = st;
+        });
+        const next = JSON.stringify([mode, state.loggedInStores, state.deals.map(x => x.stock),
+          state.reservations.map(x => [x.id, x.status])]);
+        const typing = document.activeElement && document.activeElement.tagName === "INPUT";
+        if (force || (next !== signature && !typing)) { signature = next; render(); }
+      }
+
+      async function act(job) {
+        if (busy) return;
+        busy = true;
+        try { await job(); await sync(true); }
+        catch (e) { showToast("Bağlantı hatası, tekrar dene"); }
+        finally { busy = false; }
+      }
+
+      customerCancel = function (id) {
+        const res = state.reservations.find(x => x.id === id);
+        if (!res) return;
+        if (!window.confirm("İptal edilsin mi? İlk 2 dakikada iade edilir, sonrasında edilmez.")) return;
+        act(async () => {
+          const { data, error } = await musteri.rpc("cancel_reservation", { p_id: id });
+          if (!fail(error)) showToast(data === "cancelled" ? "İptal edildi · iade edilecek" : "Geç iptal · iade yok");
+        });
+      };
+
+      cancelReservation = function (id) {
+        const res = state.reservations.find(x => x.id === id);
+        if (!res) return;
+        if (res.remainingSec === 0 || state.mode !== "merchant") return void sync(true);
+        act(async () => fail((await esnaf.rpc("store_action", { p_code: res.code, p_status: "noshow" })).error));
+      };
+
+      renderPayModal = function () {
+        basePay();
+        const btn = document.getElementById("confirmPayBtn");
+        if (!btn) return;
+        btn.insertAdjacentHTML("beforebegin", `<div class="section-sub">Test sürümü: karttan para çekilmez.</div>`);
+        btn.onclick = () => act(async () => {
+          const deal = state.deals.find(x => x.id === state.pendingPayDealId);
+          const { data: { session } } = await musteri.auth.getSession();
+          if (!session && fail((await musteri.auth.signInAnonymously()).error)) return;
+          const { data, error } = await musteri.rpc("reserve", { p_deal: MAP[deal.id], p_qty: state.quantities[deal.id] || 1 });
+          if (fail(error)) return;
+          document.getElementById("payBackdrop").classList.remove("open");
+          showToast(`Rezerve edildi · Kod: ${data.code}`);
+        });
+      };
+
+      render = function () {
+        baseRender();
+        const q = sel => document.querySelector(sel);
+        const all = sel => document.querySelectorAll(sel);
+        const login = q("#storeLoginBtn");
+        if (login) login.onclick = () => act(async () => {
+          const { error } = await esnaf.auth.signInWithPassword({
+            email: q("#storeIdInput").value.trim().toLowerCase(), password: q("#storePassInput").value });
+          state.loginError = error ? "E-posta veya şifre hatalı." : "";
+        });
+        const out = q("#logoutStoreBtn");
+        if (out) out.onclick = () => act(async () => { await esnaf.auth.signOut(); });
+        const reset = q("#resetStatsBtn");
+        if (reset) reset.remove();
+        const send = (code, status) => act(async () => {
+          const { error } = await esnaf.rpc("store_action", { p_code: code, p_status: status });
+          if (!fail(error)) showToast(status === "verified" ? "Kod doğrulandı" : "Teslim edildi");
+        });
+        const verify = q("#verifyCodeBtn");
+        if (verify) verify.onclick = () => send(q("#codeInput").value.trim().toUpperCase(), "verified");
+        all("[data-deliver]").forEach(b => { b.onclick = () => {
+          const res = state.reservations.find(x => x.id === b.dataset.deliver);
+          if (res) send(res.code, "delivered");
+        }; });
+        [["[data-sminus]", "sminus", -1], ["[data-splus]", "splus", 1]].forEach(([sel, key, step]) => {
+          all(sel).forEach(b => { b.onclick = () => act(async () => {
+            const deal = state.deals.find(x => x.id === b.dataset[key]);
+            const { data, error } = await esnaf.from("deals")
+              .update({ stock: Math.max(0, deal.stock + step) }).eq("id", MAP[deal.id]).select();
+            if (!fail(error) && !data.length) showToast("Bu dükkân için giriş yapmalısın");
+          }); });
+        });
+      };
+
+      ["tabCustomer", "tabMerchant"].forEach(id => {
+        document.getElementById(id).addEventListener("click", () => { state.reservations = []; render(); sync(true); });
+      });
+      setInterval(() => { if (!busy) sync(false).catch(() => {}); }, 4000);
+      sync(true).catch(() => showToast("Sunucuya ulaşılamadı"));
 
       render();
     })();

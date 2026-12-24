@@ -918,6 +918,8 @@
       const MAP = { "sb-1": "d1", "kd-1": "d2", "el-1": "d3", "sbk-1": "d4" };
       const db = () => state.mode === "merchant" ? esnaf : musteri;
       let signature = "", syncNo = 0, busy = false;
+      const known = {};
+      let historyOpen = false;
       const baseRender = render, basePay = renderPayModal;
       state.reservations = []; state.loggedInStores = {};
 
@@ -942,6 +944,13 @@
           state.loggedInStores = {};
           s.data.forEach(x => { if (uid && x.owner === uid) state.loggedInStores[x.name] = true; });
         }
+        // Müşteriye durum değişikliği bildirimi
+        if (mode === "customer") r.data.forEach(x => {
+          const old = known[x.id];
+          const text = { verified: "Kodun onaylandı", delivered: "Siparişin teslim edildi ✓", noshow: "Rezervasyonun gelmedi olarak kapandı" }[x.status];
+          if (old && old !== x.status && text) showToast(`${text} · ${x.code}`);
+          known[x.id] = x.status;
+        });
         state.reservations = r.data
           .map(x => {
             const deal = state.deals.find(y => MAP[y.id] === x.deal_id);
@@ -1015,6 +1024,22 @@
         if (own) state.merchantStore = own;
         else if (state.merchantStore === "Tümü") state.merchantStore = Object.keys(STORE_AUTH)[0];
         baseRender();
+        if (state.mode === "customer") {
+          const label = { delivered: "Teslim edildi ✓", cancelled: "İptal · iade", latecancel: "Geç iptal", noshow: "Gelmedi" };
+          const past = state.reservations.filter(x => label[x.status]).slice(0, 10);
+          const tab = document.getElementById("tabCustomer").parentElement;
+          let box = document.getElementById("historyBox");
+          if (box) box.remove();
+          if (past.length) tab.insertAdjacentHTML("afterend", `<details id="historyBox" class="verify-banner" style="margin-bottom:12px;" ${historyOpen ? "open" : ""}>
+            <summary>Siparişlerim (${past.length}) · Son: ${label[past[0].status]}</summary>
+            ${past.map(x => `<div style="margin-top:10px;"><strong>${x.store}</strong> · ${x.code}<br/>${x.qty}× ${x.title}<br/>${label[x.status]}</div>`).join("")}
+          </details>`);
+          box = document.getElementById("historyBox");
+          if (box) box.ontoggle = () => { historyOpen = box.open; };
+        } else {
+          const box = document.getElementById("historyBox");
+          if (box) box.remove();
+        }
         document.querySelectorAll("[data-mstore]").forEach(x => {
           if (x.dataset.mstore === "Tümü" || (own && x.dataset.mstore !== own)) x.style.display = "none";
         });

@@ -105,15 +105,33 @@
     .map-toggle-btn.active { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
     #dealMap { width: 100%; height: 185px; z-index: 1; transition: height 0.2s ease; }
     #dealMap.expanded { height: 320px; }
-    .map-pin {
-      background: #0f172a; color: #ffffff; font-size: 11px; font-weight: 800;
-      padding: 4px 8px; border-radius: 999px; border: 2px solid #ffffff;
-      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.28); white-space: nowrap;
-      display: inline-flex; align-items: center; gap: 4px; transform: translate(-50%, -100%);
+
+    /* Yuvarlak ürün emojili pin */
+    .emoji-pin {
+      position: relative;
+      width: 38px; height: 38px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 2.5px solid #0f172a;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; line-height: 1;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
     }
-    .map-pin .pin-pct { color: #34d399; }
-    .map-pin.urgent { background: #e11d48; }
-    .map-pin.urgent .pin-pct { color: #fef08a; }
+    .emoji-pin.urgent {
+      border-color: #e11d48;
+      box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.16), 0 4px 12px rgba(15, 23, 42, 0.22);
+    }
+    .emoji-pin-badge {
+      position: absolute; top: -6px; right: -8px;
+      background: #059669; color: #ffffff;
+      font-size: 9px; font-weight: 900; padding: 1px 4px;
+      border-radius: 999px; border: 1.5px solid #ffffff;
+      white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .emoji-pin.urgent .emoji-pin-badge { background: #e11d48; }
+
     .user-dot {
       width: 16px; height: 16px; border-radius: 50%;
       background: #2563eb; border: 3px solid #ffffff;
@@ -294,6 +312,13 @@
         { id: "el-1", store: "Demlik Lab", branch: "Bağcılar Meydan", category: "Sandviç", title: "Soğuk Americano & Sandviç Menü", price: 135, oldPrice: 205, stock: 5, distanceM: 310, dealSec: 4 * 60 + 50, lat: 41.0334, lng: 28.8559, img: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=400&q=75" },
         { id: "sbk-1", store: "Mahalle Fırını", branch: "Bağcılar Meydan", category: "Fırın", title: "Karışık Börek Tabağı & Ayran", price: 95, oldPrice: 140, stock: 7, distanceM: 150, dealSec: 28 * 60 + 5, lat: 41.0345, lng: 28.8562, img: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=75" }
       ];
+
+      const CATEGORY_EMOJI = {
+        Kahve: "☕",
+        Tatlı: "🍰",
+        Fırın: "🥐",
+        Sandviç: "🥪"
+      };
 
       const STORE_AUTH = {
         "Köşe Kahve": { id: "kosekahve" },
@@ -489,7 +514,7 @@
         if (!leafletMap || !mapEl._leaflet_id) {
           leafletMap = L.map(mapEl, { zoomControl: false, attributionControl: false })
             .setView([41.0342, 28.8566], 16);
-          L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+          L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
             maxZoom: 19
           }).addTo(leafletMap);
           markersLayer = L.layerGroup().addTo(leafletMap);
@@ -507,9 +532,10 @@
           if (d.dealSec <= 0 || d.stock < 1) return;
           const pct = Math.round((1 - d.price / d.oldPrice) * 100);
           const urgent = d.dealSec <= 300;
+          const emoji = CATEGORY_EMOJI[d.category] || "🛍️";
           const icon = L.divIcon({
             className: "",
-            html: `<div class="map-pin ${urgent ? "urgent" : ""}"><span class="pin-pct">-%${pct}</span><span>${formatWholeTL(d.price)}</span></div>`,
+            html: `<div class="emoji-pin ${urgent ? "urgent" : ""}"><span>${emoji}</span><span class="emoji-pin-badge">-%${pct}</span></div>`,
             iconSize: [0, 0]
           });
           const marker = L.marker([d.lat, d.lng], { icon }).addTo(markersLayer);
@@ -517,8 +543,8 @@
             ? `~${calcDistanceMeters(state.userLoc.lat, state.userLoc.lng, d.lat, d.lng)} m`
             : `~${d.distanceM} m`;
           marker.bindPopup(`
-            <div style="min-width:165px;">
-              <div style="font-weight:800;font-size:13px;color:#0f172a;">${d.store} · <span style="color:#64748b;font-weight:600;">${distText}</span></div>
+            <div style="min-width:170px;">
+              <div style="font-weight:800;font-size:13px;color:#0f172a;">${emoji} ${d.store} · <span style="color:#64748b;font-weight:600;">${distText}</span></div>
               <div style="font-size:11px;color:#64748b;margin:2px 0 6px;">${d.title}</div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                 <strong style="color:#059669;font-size:13px;">${formatWholeTL(d.price)}</strong>

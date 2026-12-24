@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>İndirva Ön Ödeme MVP - Minimal</title>
+  <title>İndirva Ön Ödeme MVP - Haritalı Prototip</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
       --bg: #f8fafc;
@@ -85,6 +86,42 @@
     .chips::-webkit-scrollbar { display: none; }
     .chip { border: 1px solid var(--line); background: var(--surface); color: #334155; font-size: 12px; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
     .chip.active { background: var(--ink); color: #ffffff; border-color: var(--ink); }
+
+    /* Kompakt Harita Kartı */
+    .map-card {
+      position: relative; background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 12px;
+    }
+    .map-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px;
+      border-bottom: 1px solid var(--line); background: var(--surface);
+    }
+    .map-title { font-size: 12px; font-weight: 800; color: var(--text); }
+    .map-actions { display: flex; align-items: center; gap: 6px; }
+    .map-toggle-btn {
+      border: 1px solid var(--line); background: var(--surface-soft); color: var(--text);
+      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    }
+    .map-toggle-btn.active { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+    #dealMap { width: 100%; height: 185px; z-index: 1; transition: height 0.2s ease; }
+    #dealMap.expanded { height: 320px; }
+    .map-pin {
+      background: #0f172a; color: #ffffff; font-size: 11px; font-weight: 800;
+      padding: 4px 8px; border-radius: 999px; border: 2px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.28); white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px; transform: translate(-50%, -100%);
+    }
+    .map-pin .pin-pct { color: #34d399; }
+    .map-pin.urgent { background: #e11d48; }
+    .map-pin.urgent .pin-pct { color: #fef08a; }
+    .user-dot {
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #2563eb; border: 3px solid #ffffff;
+      box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.22), 0 2px 8px rgba(15, 23, 42, 0.35);
+      transform: translate(-50%, -50%);
+    }
+    .leaflet-popup-content-wrapper { border-radius: 14px; }
+    .leaflet-popup-content { margin: 10px 12px; font-family: inherit; }
 
     .deal-card { display: grid; grid-template-columns: 92px 1fr; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 10px; box-shadow: var(--shadow); margin-bottom: 10px; align-items: stretch; }
     .deal-media { position: relative; width: 92px; height: 100%; min-height: 106px; border-radius: 13px; overflow: hidden; background: #e2e8f0; display: flex; flex-direction: column; justify-content: flex-end; }
@@ -247,6 +284,7 @@
 
   <div class="toast" id="toast"></div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script>
     (function () {
@@ -297,6 +335,10 @@
         mode: "customer",
         category: "Tümü",
         onlyFav: false,
+        mapExpanded: false,
+        userLoc: null,
+        userAccuracyM: null,
+        followUserLoc: false,
         merchantStore: "Tümü",
         loggedInStores: readStore("indirva_auth_v1", {}),
         loginError: "",
@@ -347,6 +389,15 @@
         };
       }
 
+      function calcDistanceMeters(lat1, lng1, lat2, lng2) {
+        const R = 6371000;
+        const toRad = d => d * Math.PI / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+        return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+      }
+
       function aggregateStats(storeFilter) {
         const keys = storeFilter === "Tümü" ? Object.keys(STORE_AUTH) : [storeFilter];
         return keys.reduce((acc, k) => {
@@ -358,6 +409,143 @@
           acc.noshowCount += s.noshowCount;
           return acc;
         }, Object.assign({}, EMPTY_STATS));
+      }
+
+      // ---- Leaflet Harita + Müşteri Konumu ----
+      let leafletMap = null;
+      let markersLayer = null;
+      let userMarker = null;
+      let userAccuracyCircle = null;
+      let geoWatchId = null;
+
+      function updateUserLocationLayer() {
+        if (!leafletMap || !state.userLoc) return;
+        const latlng = [state.userLoc.lat, state.userLoc.lng];
+        if (!userMarker) {
+          const icon = L.divIcon({
+            className: "",
+            html: `<div class="user-dot" title="Konumunuz"></div>`,
+            iconSize: [0, 0]
+          });
+          userMarker = L.marker(latlng, { icon, zIndexOffset: 500 }).addTo(leafletMap).bindPopup("Konumunuz");
+        } else {
+          userMarker.setLatLng(latlng);
+        }
+        const radius = Math.min(180, Math.max(20, Number(state.userAccuracyM) || 35));
+        if (!userAccuracyCircle) {
+          userAccuracyCircle = L.circle(latlng, {
+            radius,
+            color: "#2563eb",
+            weight: 1,
+            fillColor: "#3b82f6",
+            fillOpacity: 0.14
+          }).addTo(leafletMap);
+        } else {
+          userAccuracyCircle.setLatLng(latlng).setRadius(radius);
+        }
+      }
+
+      function requestUserLocation(focusNow) {
+        if (!navigator.geolocation) {
+          if (focusNow) showToast("Bu cihazda konum desteklenmiyor");
+          return;
+        }
+        if (focusNow) state.followUserLoc = true;
+
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            state.userLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+            state.userAccuracyM = pos.coords.accuracy;
+            updateUserLocationLayer();
+            if (focusNow && leafletMap) {
+              leafletMap.setView([state.userLoc.lat, state.userLoc.lng], 17);
+            }
+            const btn = document.getElementById("locateMeBtn");
+            if (btn) btn.classList.toggle("active", state.followUserLoc);
+          },
+          () => {
+            if (focusNow) showToast("Konum izni verilmedi · Bağcılar Meydan gösteriliyor");
+          },
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 15000 }
+        );
+
+        if (geoWatchId === null) {
+          geoWatchId = navigator.geolocation.watchPosition(
+            pos => {
+              state.userLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+              state.userAccuracyM = pos.coords.accuracy;
+              updateUserLocationLayer();
+            },
+            () => {},
+            { enableHighAccuracy: true, maximumAge: 20000 }
+          );
+        }
+      }
+
+      function syncDealMap(filteredDeals) {
+        const mapEl = document.getElementById("dealMap");
+        if (!mapEl || typeof L === "undefined") return;
+
+        if (!leafletMap || !mapEl._leaflet_id) {
+          leafletMap = L.map(mapEl, { zoomControl: false, attributionControl: false })
+            .setView([41.0342, 28.8566], 16);
+          L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+            maxZoom: 19
+          }).addTo(leafletMap);
+          markersLayer = L.layerGroup().addTo(leafletMap);
+          leafletMap.on("dragstart", () => {
+            state.followUserLoc = false;
+            const btn = document.getElementById("locateMeBtn");
+            if (btn) btn.classList.remove("active");
+          });
+        }
+
+        markersLayer.clearLayers();
+        const bounds = [];
+
+        filteredDeals.forEach(d => {
+          if (d.dealSec <= 0 || d.stock < 1) return;
+          const pct = Math.round((1 - d.price / d.oldPrice) * 100);
+          const urgent = d.dealSec <= 300;
+          const icon = L.divIcon({
+            className: "",
+            html: `<div class="map-pin ${urgent ? "urgent" : ""}"><span class="pin-pct">-%${pct}</span><span>${formatWholeTL(d.price)}</span></div>`,
+            iconSize: [0, 0]
+          });
+          const marker = L.marker([d.lat, d.lng], { icon }).addTo(markersLayer);
+          const distText = state.userLoc
+            ? `~${calcDistanceMeters(state.userLoc.lat, state.userLoc.lng, d.lat, d.lng)} m`
+            : `~${d.distanceM} m`;
+          marker.bindPopup(`
+            <div style="min-width:165px;">
+              <div style="font-weight:800;font-size:13px;color:#0f172a;">${d.store} · <span style="color:#64748b;font-weight:600;">${distText}</span></div>
+              <div style="font-size:11px;color:#64748b;margin:2px 0 6px;">${d.title}</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <strong style="color:#059669;font-size:13px;">${formatWholeTL(d.price)}</strong>
+                <button type="button" class="lock-btn" style="height:26px;font-size:11px;padding:0 10px;" data-map-lock="${d.id}">Rezerve Et</button>
+              </div>
+            </div>
+          `);
+          marker.on("popupopen", () => {
+            const btn = document.querySelector(`[data-map-lock="${d.id}"]`);
+            if (btn) btn.onclick = () => openPayModal(d.id);
+          });
+          bounds.push([d.lat, d.lng]);
+        });
+
+        updateUserLocationLayer();
+
+        setTimeout(() => {
+          if (!leafletMap) return;
+          leafletMap.invalidateSize();
+          if (state.followUserLoc && state.userLoc) {
+            leafletMap.setView([state.userLoc.lat, state.userLoc.lng], 17);
+          } else if (bounds.length > 1) {
+            leafletMap.fitBounds(bounds, { padding: [28, 28], maxZoom: 17 });
+          } else if (bounds.length === 1) {
+            leafletMap.setView(bounds[0], 17);
+          }
+        }, 60);
       }
 
       function render() {
@@ -418,6 +606,21 @@
         const chipsHtml = categories.map(cat => `<button class="chip ${state.category === cat ? "active" : ""}" type="button" data-cat="${cat}">${cat}</button>`).join("");
 
         const filtered = state.deals.filter(d => (state.category === "Tümü" || d.category === state.category) && (!state.onlyFav || state.favorites.includes(d.id)));
+        const activeMapCount = filtered.filter(d => d.dealSec > 0 && d.stock > 0).length;
+
+        const mapCardHtml = `
+          <div class="map-card">
+            <div class="map-head">
+              <span class="map-title">Haritada İndirimler (${activeMapCount})</span>
+              <div class="map-actions">
+                <button type="button" class="map-toggle-btn ${state.followUserLoc ? "active" : ""}" id="locateMeBtn">● Konumum</button>
+                <button type="button" class="map-toggle-btn" id="toggleMapSizeBtn">${state.mapExpanded ? "Küçült" : "Büyüt"}</button>
+              </div>
+            </div>
+            <div id="dealMap" class="${state.mapExpanded ? "expanded" : ""}"></div>
+          </div>
+        `;
+
         const dealsHtml = filtered.length ? filtered.map(deal => {
           const qty = Math.min(state.quantities[deal.id] || 1, Math.max(1, deal.stock));
           const discountPct = Math.round((1 - deal.price / deal.oldPrice) * 100);
@@ -425,6 +628,9 @@
           const isFav = state.favorites.includes(deal.id);
           const isExpired = deal.dealSec <= 0;
           const isUrgent = !isExpired && deal.dealSec <= 300;
+          const distText = state.userLoc
+            ? `~${calcDistanceMeters(state.userLoc.lat, state.userLoc.lng, deal.lat, deal.lng)} m`
+            : `~${deal.distanceM} m`;
 
           return `
             <div class="deal-card">
@@ -438,7 +644,7 @@
               <div class="deal-body">
                 <div>
                   <div class="deal-top">
-                    <span class="deal-store"><strong>${deal.store}</strong> · ~${deal.distanceM} m · Stok: ${deal.stock}</span>
+                    <span class="deal-store"><strong>${deal.store}</strong> · ${distText} · Stok: ${deal.stock}</span>
                     <button class="heart-btn ${isFav ? "active" : ""}" type="button" data-fav="${deal.id}">♥</button>
                   </div>
                   <div class="deal-title">${deal.title}</div>
@@ -470,13 +676,28 @@
           <div class="section-head">
             <div>
               <div class="section-title">Yakındaki Fırsatlar</div>
-              <div class="section-sub">Bağcılar Meydan · Tek seferde maks. 3 adet</div>
+              <div class="section-sub">${state.userLoc ? "Canlı konumuna göre" : "Bağcılar Meydan"} · Tek seferde maks. 3 adet</div>
             </div>
             <button class="fav-toggle ${state.onlyFav ? "active" : ""}" id="onlyFavBtn" type="button">♥ Favoriler</button>
           </div>
           <div class="chips">${chipsHtml}</div>
+          ${mapCardHtml}
           ${dealsHtml}
         `;
+
+        const locateBtn = container.querySelector("#locateMeBtn");
+        if (locateBtn) locateBtn.onclick = () => requestUserLocation(true);
+
+        const mapToggle = container.querySelector("#toggleMapSizeBtn");
+        if (mapToggle) {
+          mapToggle.onclick = () => {
+            state.mapExpanded = !state.mapExpanded;
+            const el = document.getElementById("dealMap");
+            if (el) el.classList.toggle("expanded", state.mapExpanded);
+            mapToggle.textContent = state.mapExpanded ? "Küçült" : "Büyüt";
+            setTimeout(() => { if (leafletMap) leafletMap.invalidateSize(); }, 220);
+          };
+        }
 
         container.querySelectorAll("[data-cat]").forEach(btn => { btn.onclick = () => { state.category = btn.dataset.cat; render(); }; });
         const favToggle = container.querySelector("#onlyFavBtn");
@@ -504,6 +725,8 @@
         container.querySelectorAll("[data-lock]").forEach(btn => { btn.onclick = () => openPayModal(btn.dataset.lock); });
         container.querySelectorAll("[data-open-maps]").forEach(btn => { btn.onclick = () => openMapsModal(btn.dataset.openMaps); });
         container.querySelectorAll("[data-cancel-res]").forEach(btn => { btn.onclick = () => customerCancel(btn.dataset.cancelRes); });
+
+        syncDealMap(filtered);
       }
 
       function renderMerchant(container) {
@@ -1142,6 +1365,7 @@
       document.getElementById("tabCustomer").parentElement.style.display = "none";
       document.getElementById("eventsBtn").style.display = "none";
       render();
+      if (state.mode === "customer") requestUserLocation(false);
 
       function freeText() {
         document.querySelectorAll("[data-free]").forEach(el => {
@@ -1184,7 +1408,6 @@
         } catch (e) {}
       }
 
-      // İlk kullanıcı etkileşiminde sessizce ses kilidini aç
       ["pointerdown", "touchstart", "click"].forEach(evt => {
         document.addEventListener(evt, unlockAudio, { passive: true });
       });

@@ -921,7 +921,6 @@
       const URL_ = "https://aralpnbvuuhvyowlvrlz.supabase.co", KEY = "sb_publishable_dykmf0tSRm3pjfFLGhn4FA_p3oIMnsy";
       const musteri = supabase.createClient(URL_, KEY, { auth: { storageKey: "indirva-musteri" } });
       const esnaf = supabase.createClient(URL_, KEY, { auth: { storageKey: "indirva-esnaf" } });
-      const MAP = { "sb-1": "d1", "kd-1": "d2", "el-1": "d3", "sbk-1": "d4" };
       const db = () => state.mode === "merchant" ? esnaf : musteri;
       let signature = "", syncNo = 0, busy = false;
       const known = {};
@@ -943,9 +942,13 @@
         ]);
         if (no !== syncNo || mode !== state.mode) return;
         if (d.error || s.error || r.error) return showToast("Sunucuya ulaşılamadı");
-        state.deals.forEach(x => {
-          const row = d.data.find(y => y.id === MAP[x.id]);
-          if (row) { x.title = row.title || x.title; x.price = Number(row.price || x.price); x.oldPrice = Number(row.old_price || x.oldPrice); x.stock = row.stock; x.dealSec = Math.max(0, Math.round((Date.parse(row.ends_at) - Date.now()) / 1000)); }
+        const storeName = Object.fromEntries(s.data.map(x => [x.id, x.name]));
+        state.deals = d.data.map(row => {
+          const name = storeName[row.store_id];
+          const base = DEALS_SEED.find(y => y.store === name) || DEALS_SEED[0];
+          return { ...base, id: row.id, storeId: row.store_id, store: name, title: row.title, category: row.category || base.category,
+            price: Number(row.price), oldPrice: Number(row.old_price), stock: row.stock,
+            dealSec: Math.max(0, Math.round((Date.parse(row.ends_at) - Date.now()) / 1000)) };
         });
         const uid = session && session.user.id;
         if (mode === "merchant") {
@@ -961,10 +964,10 @@
         });
         state.reservations = r.data
           .map(x => {
-            const deal = state.deals.find(y => MAP[y.id] === x.deal_id);
+            const deal = state.deals.find(y => y.id === x.deal_id);
             const prepay = Number(x.prepay);
             return { id: x.id, dealId: deal.id, store: deal.store, branch: deal.branch, title: deal.title,
-              qty: x.qty, code: x.code, prepay, remaining: Math.round((deal.price * x.qty - prepay) * 100) / 100,
+              qty: x.qty, code: x.code, prepay, remaining: Math.round((Number(x.total || deal.price * x.qty) - prepay) * 100) / 100,
               remainingSec: Math.max(0, Math.round((Date.parse(x.expires_at) - Date.now()) / 1000)),
               status: x.status, lat: deal.lat, lng: deal.lng, mine: x.user_id === uid };
           })
@@ -980,9 +983,10 @@
           });
           state.statsByStore[name] = st;
         });
-        const next = JSON.stringify([mode, state.loggedInStores, state.deals.map(x => x.stock),
+        const next = JSON.stringify([mode, state.loggedInStores, state.deals.map(x => [x.id, x.stock, x.title, x.price, x.oldPrice]),
           state.reservations.map(x => [x.id, x.status])]);
         const typing = document.activeElement && document.activeElement.tagName === "INPUT";
+        alertNew();
         if (force || (next !== signature && !typing)) { signature = next; render(); }
       }
 
@@ -1020,7 +1024,7 @@
           const deal = state.deals.find(x => x.id === state.pendingPayDealId);
           const { data: { session } } = await musteri.auth.getSession();
           if (!session && fail((await musteri.auth.signInAnonymously()).error)) return;
-          const { data, error } = await musteri.rpc("reserve", { p_deal: MAP[deal.id], p_qty: state.quantities[deal.id] || 1 });
+          const { data, error } = await musteri.rpc("reserve", { p_deal: deal.id, p_qty: state.quantities[deal.id] || 1 });
           if (fail(error)) return;
           document.getElementById("payBackdrop").classList.remove("open");
           showToast(`Rezerve edildi · Kod: ${data.code}`);
@@ -1040,7 +1044,7 @@
         document.querySelectorAll("[data-extend]").forEach(b => { b.onclick = () => act(async () => {
           const deal = state.deals.find(x => x.id === b.dataset.extend);
           const ends_at = new Date(Date.now() + (deal.dealSec + 3600) * 1000).toISOString();
-          const { data, error } = await esnaf.from("deals").update({ ends_at }).eq("id", MAP[deal.id]).select();
+          const { data, error } = await esnaf.from("deals").update({ ends_at }).eq("id", deal.id).select();
           if (!fail(error)) showToast(data.length ? "Kampanya 1 saat uzatıldı" : "Bu dükkân için giriş yapmalısın");
         }); });
         freeText();
@@ -1093,7 +1097,7 @@
           all(sel).forEach(b => { b.onclick = () => act(async () => {
             const deal = state.deals.find(x => x.id === b.dataset[key]);
             const { data, error } = await esnaf.from("deals")
-              .update({ stock: Math.max(0, deal.stock + step) }).eq("id", MAP[deal.id]).select();
+              .update({ stock: Math.max(0, deal.stock + step) }).eq("id", deal.id).select();
             if (!fail(error) && !data.length) showToast("Bu dükkân için giriş yapmalısın");
           }); });
         });
@@ -1120,6 +1124,61 @@
       }
       const formatMS = n => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
       setInterval(freeText, 1000);
+      // Yeni sipariş sesi ve ürün formu
+      let audio = null, seen = null, draft = {};
+      function beep() {
+        if (!audio) return;
+        audio.resume();
+        [0, 0.35, 0.7].forEach(t => {
+          const o = audio.createOscillator(), g = audio.createGain();
+          o.frequency.value = 880; g.gain.value = 0.3; o.connect(g); g.connect(audio.destination);
+          o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.2);
+        });
+      }
+      function alertNew() {
+        if (state.mode !== "merchant" || !Object.keys(state.loggedInStores).length) { seen = null; return; }
+        const ids = state.reservations.filter(x => x.status === "active").map(x => x.id);
+        if (seen && ids.some(id => !seen.has(id))) { beep(); showToast("🔔 Yeni rezervasyon"); }
+        seen = new Set([...(seen || []), ...ids]);
+      }
+      const baseMerchant = renderMerchant;
+      renderMerchant = function (container) {
+        baseMerchant(container);
+        const own = Object.keys(state.loggedInStores)[0];
+        if (!own) return;
+        container.insertAdjacentHTML("afterbegin", `<button type="button" class="btn ${audio ? "" : "btn-dark"}" id="soundBtn" style="width:100%;margin-bottom:10px;">${audio ? "🔔 Sesli uyarı açık (dene)" : "🔕 Sesli uyarıyı aç"}</button>`);
+        const mine = state.deals.filter(d => d.store === own);
+        const field = (key, label, type) => `<input class="input" style="margin-bottom:8px;" data-f="${key}" type="${type}" placeholder="${label}" value="${draft[key] || ""}" />`;
+        container.insertAdjacentHTML("beforeend", `<div class="verify-banner" style="margin-top:12px;">
+          <div class="section-title">${draft.id ? "Ürünü Düzenle" : "Yeni Ürün Ekle"}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;">${mine.map(d => `<button type="button" class="btn" data-edit="${d.id}">✎ ${d.title}</button>`).join("")}</div>
+          ${field("title", "Ürün adı", "text")}${field("price", "İndirimli fiyat (TL)", "number")}${field("old", "Normal fiyat (TL)", "number")}${field("stock", "Stok adedi", "number")}
+          <select class="input" data-f="category" style="margin-bottom:8px;">${["Kahve", "Tatlı", "Fırın", "Sandviç"].map(c => `<option ${draft.category === c ? "selected" : ""}>${c}</option>`).join("")}</select>
+          <button type="button" class="btn btn-dark" id="saveDeal">${draft.id ? "Kaydet" : "Ekle"}</button>
+          ${draft.id ? `<button type="button" class="btn" id="newDeal">Vazgeç</button>` : ""}
+        </div>`);
+        const q = sel => container.querySelector(sel);
+        q("#soundBtn").onclick = () => { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); beep(); render(); };
+        container.querySelectorAll("[data-f]").forEach(el => { el.oninput = () => { draft[el.dataset.f] = el.value.replace(/[<>"]/g, ""); }; });
+        container.querySelectorAll("[data-edit]").forEach(b => { b.onclick = () => {
+          const d = state.deals.find(x => x.id === b.dataset.edit);
+          draft = { id: d.id, title: d.title, price: d.price, old: d.oldPrice, stock: d.stock, category: d.category };
+          render();
+        }; });
+        if (q("#newDeal")) q("#newDeal").onclick = () => { draft = {}; render(); };
+        q("#saveDeal").onclick = () => {
+          const title = String(draft.title || "").trim(), price = Number(draft.price), old = Number(draft.old), stock = Number(draft.stock);
+          if (title.length < 3 || !(price > 0) || !(old > price) || draft.stock === undefined || draft.stock === "" || !Number.isInteger(stock) || stock < 0)
+            return showToast("Ad, fiyatlar ve stok kontrol et (normal fiyat daha yüksek olmalı)");
+          act(async () => {
+            const row = { title, price, old_price: old, stock, category: draft.category || "Kahve" };
+            const res = draft.id
+              ? await esnaf.from("deals").update(row).eq("id", draft.id).select()
+              : await esnaf.from("deals").insert({ ...row, store_id: STORE_AUTH[own].id, ends_at: new Date(Date.now() + 30 * 864e5).toISOString() }).select();
+            if (!fail(res.error)) { draft = {}; showToast("Ürün kaydedildi"); }
+          });
+        };
+      };
       sync(true).catch(() => showToast("Sunucuya ulaşılamadı"));
 
       render();

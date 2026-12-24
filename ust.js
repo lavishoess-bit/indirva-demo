@@ -15,6 +15,7 @@
     .serit-oge img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; }
     .serit-oge span { min-width: 0; flex: 1; }
     .serit-oge b, .serit-oge small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .serit-oge em { display: block; font-style: normal; font-size: 11px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .serit-oge b { font-size: 12px; }
     .serit-oge small { font-size: 12px; font-weight: 800; color: #6ee7b7; }
     @keyframes kay { to { transform: translateX(-50%); } }
@@ -34,12 +35,13 @@
     while (list.length < 4) list.push(...deals);
     [...list, ...list].forEach(card => {
       const item = document.createElement("button"), img = document.createElement("img"), text = document.createElement("span");
-      const name = document.createElement("b"), price = document.createElement("small");
+      const name = document.createElement("b"), price = document.createElement("small"), shop = document.createElement("em");
+      shop.textContent = card.querySelector(".deal-store strong").textContent;
       item.type = "button"; item.className = "serit-oge";
       img.src = card.querySelector("img").src; img.alt = "";
       name.textContent = card.querySelector(".deal-title").textContent;
       price.textContent = `${card.querySelector(".price-now").textContent} · ${card.querySelector(".discount-badge").textContent}`;
-      text.append(name, price); item.append(img, text);
+      text.append(shop, name, price); item.append(img, text);
       item.onclick = () => card.querySelector(".lock-btn").click();
       inner.append(item);
     });

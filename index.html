@@ -154,6 +154,25 @@
     .card-option.selected { border-color: var(--ink); background: #f8fafc; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-soft);
+      margin-bottom: 10px;
+    }
+    .setting-title { font-size: 14px; font-weight: 800; color: var(--text); }
+    .setting-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .toggle {
+      position: relative; width: 46px; height: 26px; border-radius: 999px; border: none;
+      background: #cbd5e1; cursor: pointer; transition: background 0.2s ease; flex-shrink: 0; padding: 0;
+    }
+    .toggle.on { background: var(--emerald); }
+    .toggle::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+      border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+      transition: transform 0.2s ease;
+    }
+    .toggle.on::after { transform: translateX(20px); }
+
     .toast {
       position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(20px);
       background: var(--ink); color: #ffffff; font-size: 12px; font-weight: 700; padding: 10px 16px;
@@ -171,7 +190,10 @@
         <div class="brand-title">İndirva</div>
         <span class="mvp-pill">MVP</span>
       </div>
-      <button class="events-btn" id="eventsBtn" type="button">Olaylar (0)</button>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="events-btn" id="settingsBtn" type="button" style="display:none;">⚙ Ayarlar</button>
+        <button class="events-btn" id="eventsBtn" type="button">Olaylar (0)</button>
+      </div>
     </div>
 
     <div class="mode-switch">
@@ -210,6 +232,16 @@
         <button class="close-btn" id="closeEventsBtn" type="button">✕</button>
       </div>
       <div id="eventsBody"></div>
+    </div>
+  </div>
+
+  <div class="backdrop" id="settingsBackdrop">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">Ayarlar</div>
+        <button class="close-btn" id="closeSettingsBtn" type="button">✕</button>
+      </div>
+      <div id="settingsBody"></div>
     </div>
   </div>
 
@@ -280,7 +312,8 @@
         verifyFeedback: null,
         events: [{ time: nowTime(), text: "İndirva Ön Ödeme MVP hazır." }],
         pendingPayDealId: null,
-        showAddCardForm: false
+        showAddCardForm: false,
+        soundEnabled: readStore("indirva_sound_enabled", true)
       };
 
       function nowTime() { return new Date().toTimeString().slice(0, 5); }
@@ -353,7 +386,6 @@
           <div class="card">
             <div class="res-strip">
               <div class="res-strip-left"><span class="dot"></span><span>Aktif rezervasyon yok</span></div>
-              
             </div>
           </div>
         ` : (() => {
@@ -363,7 +395,6 @@
             <div class="card">
               <div class="res-strip">
                 <div class="res-strip-left"><span class="dot live"></span><span>Aktif Rezervasyon (${activeRes.length})</span></div>
-                
               </div>
               ${activeRes.length > 1 ? `<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;">${activeRes.map(r => `<button type="button" class="btn ${r.id === primaryRes.id ? "btn-dark" : ""}" data-pick="${r.id}">${r.code}</button>`).join("")}</div>` : ""}
               <div class="res-meta">
@@ -850,7 +881,6 @@
           ? `Rezervasyon iptal edilsin mi? ${formatTL(res.prepay)} iade edilecek.`
           : `İade süresi doldu. İptal edersen ${formatTL(res.prepay)} iade edilmez. Devam edilsin mi?`;
         if (!window.confirm(msg)) return;
-        // Onay penceresi açıkken süre değişmiş olabilir
         if (free && res.remainingSec <= 600 - 120) return customerCancel(resId);
         cancelReservation(resId, free ? "İptal (iade edildi)" : "Geç iptal (iade yok)", free ? "cancelled" : "latecancel");
       }
@@ -881,6 +911,7 @@
       document.getElementById("closePayBtn").onclick = () => document.getElementById("payBackdrop").classList.remove("open");
       document.getElementById("closeMapsBtn").onclick = () => document.getElementById("mapsBackdrop").classList.remove("open");
       document.getElementById("closeEventsBtn").onclick = () => document.getElementById("eventsBackdrop").classList.remove("open");
+      document.getElementById("closeSettingsBtn").onclick = () => document.getElementById("settingsBackdrop").classList.remove("open");
 
       setInterval(() => {
         let dealExpiredNow = false;
@@ -928,7 +959,6 @@
       const baseRender = render, basePay = renderPayModal;
       state.reservations = []; state.loggedInStores = {};
 
-      // P0001: sunucudaki Türkçe kural mesajları
       const trError = e => e.code === "P0001" ? e.message : "İşlem yapılamadı, tekrar dene.";
       function fail(error) { if (error) showToast(trError(error)); return !!error; }
 
@@ -955,7 +985,6 @@
           state.loggedInStores = {};
           s.data.forEach(x => { if (uid && x.owner === uid) state.loggedInStores[x.name] = true; });
         }
-        // Müşteriye durum değişikliği bildirimi
         if (mode === "customer") r.data.forEach(x => {
           const old = known[x.id];
           const text = { verified: "Kodun onaylandı", delivered: "Siparişin teslim edildi ✓", noshow: "Rezervasyonun gelmedi olarak kapandı" }[x.status];
@@ -1035,6 +1064,8 @@
         const own = Object.keys(state.loggedInStores)[0];
         if (own) state.merchantStore = own;
         else if (state.merchantStore === "Tümü") state.merchantStore = Object.keys(STORE_AUTH)[0];
+        const settingsBtn = document.getElementById("settingsBtn");
+        if (settingsBtn) settingsBtn.style.display = (state.mode === "merchant" && own) ? "inline-flex" : "none";
         baseRender();
         document.querySelectorAll("[data-pick]").forEach(b => { b.onclick = () => { state.selectedRes = b.dataset.pick; render(); }; });
         document.querySelectorAll("[data-past]").forEach(b => { b.onclick = () => { state.showPast = b.dataset.past === "1"; render(); }; });
@@ -1107,11 +1138,11 @@
         document.getElementById(id).addEventListener("click", () => { state.reservations = []; render(); sync(true); });
       });
       setInterval(() => { if (!busy) sync(false).catch(() => {}); }, 4000);
-      // Ayrı ekranlar: müşteri normal link, esnaf ?esnaf linki
       if (new URLSearchParams(location.search).has("esnaf")) state.mode = "merchant";
       document.getElementById("tabCustomer").parentElement.style.display = "none";
       document.getElementById("eventsBtn").style.display = "none";
       render();
+
       function freeText() {
         document.querySelectorAll("[data-free]").forEach(el => {
           const r = state.reservations.find(x => x.id === el.dataset.free);
@@ -1124,9 +1155,9 @@
       }
       const formatMS = n => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
       setInterval(freeText, 1000);
-      // Yeni sipariş sesi ve ürün formu
+
+      // ---- Sesli uyarı (varsayılan açık, Ayarlar'dan kapatılabilir) ----
       let audio = null, seen = null, draft = {};
-      // Web Audio: düğmeyle bir kez açılınca sonradan da çalabilir
       function makeBeep() {
         if (navigator.audioSession) navigator.audioSession.type = "playback";
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1144,29 +1175,85 @@
         if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {});
         return { ctx, buffer };
       }
-      function beep() {
+
+      function unlockAudio() {
+        if (state.mode !== "merchant" || !state.soundEnabled) return;
+        try {
+          audio = audio || makeBeep();
+          if (audio.ctx.state === "suspended") audio.ctx.resume().catch(() => {});
+        } catch (e) {}
+      }
+
+      // İlk kullanıcı etkileşiminde sessizce ses kilidini aç
+      ["pointerdown", "touchstart", "click"].forEach(evt => {
+        document.addEventListener(evt, unlockAudio, { passive: true });
+      });
+
+      function beep(force) {
+        if (!force && !state.soundEnabled) return;
         if (!audio) return;
         const { ctx, buffer } = audio;
         const start = () => {
-          if (ctx.state !== "running") return showToast("Ses durdu: Sesli uyarı düğmesine bas");
+          if (ctx.state !== "running") return;
           const src = ctx.createBufferSource();
           src.buffer = buffer; src.connect(ctx.destination); src.start();
           window.beeps = (window.beeps || 0) + 1;
         };
         ctx.resume().then(start, start);
       }
+
       function alertNew() {
         if (state.mode !== "merchant" || !Object.keys(state.loggedInStores).length) { seen = null; return; }
         const ids = state.reservations.filter(x => x.status === "active").map(x => x.id);
-        if (seen && ids.some(id => !seen.has(id))) { beep(); showToast("🔔 Yeni rezervasyon"); }
+        if (seen && ids.some(id => !seen.has(id))) {
+          if (state.soundEnabled) beep(false);
+          showToast("🔔 Yeni rezervasyon");
+        }
         seen = new Set([...(seen || []), ...ids]);
       }
+
+      function renderSettingsModal() {
+        const body = document.getElementById("settingsBody");
+        if (!body) return;
+        body.innerHTML = `
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Sesli uyarı</div>
+              <div class="setting-sub">${state.soundEnabled ? "Yeni rezervasyon geldiğinde zil çalar" : "Kapalı — sadece ekranda bildirim gösterilir"}</div>
+            </div>
+            <button type="button" class="toggle ${state.soundEnabled ? "on" : ""}" id="toggleSoundBtn" aria-label="Sesli uyarı"></button>
+          </div>
+          <button type="button" class="btn btn-dark" id="testSoundBtn" style="width:100%;" ${state.soundEnabled ? "" : "disabled"}>Sesi Dene</button>
+        `;
+        document.getElementById("toggleSoundBtn").onclick = () => {
+          state.soundEnabled = !state.soundEnabled;
+          writeStore("indirva_sound_enabled", state.soundEnabled);
+          if (state.soundEnabled) {
+            audio = audio || makeBeep();
+            beep(true);
+            showToast("Sesli uyarı açıldı");
+          } else {
+            showToast("Sesli uyarı kapatıldı");
+          }
+          renderSettingsModal();
+        };
+        document.getElementById("testSoundBtn").onclick = () => {
+          audio = audio || makeBeep();
+          beep(true);
+          showToast("Test sesi çalındı");
+        };
+      }
+
+      document.getElementById("settingsBtn").onclick = () => {
+        renderSettingsModal();
+        document.getElementById("settingsBackdrop").classList.add("open");
+      };
+
       const baseMerchant = renderMerchant;
       renderMerchant = function (container) {
         baseMerchant(container);
         const own = Object.keys(state.loggedInStores)[0];
         if (!own) return;
-        container.insertAdjacentHTML("afterbegin", `<button type="button" class="btn ${audio ? "" : "btn-dark"}" id="soundBtn" style="width:100%;margin-bottom:10px;">${audio ? "🔔 Sesli uyarı açık (dene)" : "🔕 Sesli uyarıyı aç"}</button>`);
         const mine = state.deals.filter(d => d.store === own);
         const field = (key, label, type) => `<input class="input" style="margin-bottom:8px;" data-f="${key}" type="${type}" placeholder="${label}" value="${draft[key] || ""}" />`;
         container.insertAdjacentHTML("beforeend", `<div class="verify-banner" style="margin-top:12px;">
@@ -1178,7 +1265,6 @@
           ${draft.id ? `<button type="button" class="btn" id="newDeal">Vazgeç</button>` : ""}
         </div>`);
         const q = sel => container.querySelector(sel);
-        q("#soundBtn").onclick = () => { audio = audio || makeBeep(); beep(); render(); };
         container.querySelectorAll("[data-f]").forEach(el => { el.oninput = () => { draft[el.dataset.f] = el.value.replace(/[<>"]/g, ""); }; });
         container.querySelectorAll("[data-edit]").forEach(b => { b.onclick = () => {
           const d = state.deals.find(x => x.id === b.dataset.edit);

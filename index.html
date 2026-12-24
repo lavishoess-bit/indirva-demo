@@ -1011,7 +1011,13 @@
       };
 
       render = function () {
+        const own = Object.keys(state.loggedInStores)[0];
+        if (own) state.merchantStore = own;
+        else if (state.merchantStore === "Tümü") state.merchantStore = Object.keys(STORE_AUTH)[0];
         baseRender();
+        document.querySelectorAll("[data-mstore]").forEach(x => {
+          if (x.dataset.mstore === "Tümü" || (own && x.dataset.mstore !== own)) x.style.display = "none";
+        });
         const q = sel => document.querySelector(sel);
         const all = sel => document.querySelectorAll(sel);
         const login = q("#storeLoginBtn");
@@ -1048,6 +1054,11 @@
         document.getElementById(id).addEventListener("click", () => { state.reservations = []; render(); sync(true); });
       });
       setInterval(() => { if (!busy) sync(false).catch(() => {}); }, 4000);
+      // Ayrı ekranlar: müşteri normal link, esnaf ?esnaf linki
+      if (new URLSearchParams(location.search).has("esnaf")) state.mode = "merchant";
+      document.getElementById("tabCustomer").parentElement.style.display = "none";
+      document.getElementById("eventsBtn").style.display = "none";
+      render();
       sync(true).catch(() => showToast("Sunucuya ulaşılamadı"));
 
       render();

@@ -347,13 +347,13 @@
 
       function renderCustomer(container) {
         const activeRes = state.reservations.filter(r => r.status === "active" || r.status === "verified");
-        const primaryRes = activeRes[0];
+        const primaryRes = activeRes.find(r => r.id === state.selectedRes) || activeRes[0];
 
         const resCardHtml = !primaryRes ? `
           <div class="card">
             <div class="res-strip">
               <div class="res-strip-left"><span class="dot"></span><span>Aktif rezervasyon yok</span></div>
-              <span class="credit-pill">Kredi: ${formatWholeTL(state.credit)}</span>
+              
             </div>
           </div>
         ` : (() => {
@@ -363,8 +363,9 @@
             <div class="card">
               <div class="res-strip">
                 <div class="res-strip-left"><span class="dot live"></span><span>Aktif Rezervasyon (${activeRes.length})</span></div>
-                <span class="credit-pill">Kredi: ${formatWholeTL(state.credit)}</span>
+                
               </div>
+              ${activeRes.length > 1 ? `<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;">${activeRes.map(r => `<button type="button" class="btn ${r.id === primaryRes.id ? "btn-dark" : ""}" data-pick="${r.id}">${r.code}</button>`).join("")}</div>` : ""}
               <div class="res-meta">
                 <span><strong>${primaryRes.store}</strong> · Kod: <strong>${primaryRes.code}</strong></span>
                 <span class="timer-pill" data-res-timer="${primaryRes.id}">${mins}:${secs}</span>
@@ -373,7 +374,7 @@
                 ${primaryRes.qty}× ${primaryRes.title}<br/>
                 Ön ödeme: <strong>${formatTL(primaryRes.prepay)}</strong> · Mağazada kalan: <strong>${formatTL(primaryRes.remaining)}</strong>
               </div>
-              <div class="verify-banner err" style="margin-bottom:10px;">İade koşulu: İlk 2 dakikada iptal edersen tam iade. Sonrasında iptal edersen veya gelmezsen ön ödeme iade edilmez.</div>
+              <div class="verify-banner err" style="margin-bottom:10px;" data-free="${primaryRes.id}"></div>
               <div class="btn-row">
                 <button class="btn btn-dark" type="button" data-open-maps="${primaryRes.id}">Yol Tarifi (Yaya)</button>
                 <button class="btn btn-rose-soft" type="button" data-cancel-res="${primaryRes.id}">İptal Et</button>
@@ -515,7 +516,8 @@
 
         const verifyBannerHtml = state.verifyFeedback ? `<div class="verify-banner ${state.verifyFeedback.ok ? "" : "err"}">${state.verifyFeedback.text}</div>` : "";
 
-        const resCardsHtml = list.length ? list.map(r => {
+        const shown = list.filter(r => openList.includes(r) !== !!state.showPast);
+        const resCardsHtml = shown.length ? shown.map(r => {
           const mins = String(Math.floor(r.remainingSec / 60)).padStart(2, "0");
           const secs = String(r.remainingSec % 60).padStart(2, "0");
           const isOpen = r.status === "active" || r.status === "verified";
@@ -587,6 +589,8 @@
             <div class="kpi-grid">
               <div class="kpi-box"><div class="kpi-label">Satış Adeti</div><div class="kpi-val">${stats.soldQty}</div></div>
               <div class="kpi-box"><div class="kpi-label">Toplam Ciro</div><div class="kpi-val" style="color:var(--emerald);">${formatTL(stats.grossRevenue)}</div></div>
+              <div class="kpi-box"><div class="kpi-label">Uygulamadan (ön ödeme)</div><div class="kpi-val">${formatTL(stats.collectedPrepay)}</div></div>
+              <div class="kpi-box"><div class="kpi-label">Kasadan alınan</div><div class="kpi-val">${formatTL(stats.collectedBalance)}</div></div>
               <div class="kpi-box"><div class="kpi-label">Net Hakediş</div><div class="kpi-val">${formatTL(netPayout)}</div></div>
             </div>
 
@@ -611,6 +615,7 @@
             <div class="section-head">
               <div>
                 <div class="section-title">Gelen Rezervasyonlar</div>
+                <div style="display:flex;gap:6px;margin:6px 0;"><button type="button" class="btn ${state.showPast ? "" : "btn-dark"}" data-past="0">Aktif (${openList.length})</button><button type="button" class="btn ${state.showPast ? "btn-dark" : ""}" data-past="1">Geçmiş (${list.length - openList.length})</button></div>
                 <div class="section-sub">Kod doğrulanmadan Teslim Edildi açılmaz</div>
               </div>
             </div>
@@ -745,6 +750,7 @@
 
         const addCardHtml = state.showAddCardForm ? `
           <div class="card" style="background:var(--surface-soft);margin-top:8px;">
+            <div class="section-sub">Demo: ödeme simüle edilir, gerçek kart bilgisi girme.</div>
             <input class="input" id="newCardNo" type="text" inputmode="numeric" maxlength="19" placeholder="Kart Numarası (ör. 5412 3456 7890 1234)" />
             <div class="grid-2">
               <input class="input" id="newCardExp" type="text" maxlength="5" placeholder="AA/YY" />
@@ -923,7 +929,9 @@
       const baseRender = render, basePay = renderPayModal;
       state.reservations = []; state.loggedInStores = {};
 
-      function fail(error) { if (error) showToast(error.message); return !!error; }
+      // P0001: sunucudaki Türkçe kural mesajları
+      const trError = e => e.code === "P0001" ? e.message : "İşlem yapılamadı, tekrar dene.";
+      function fail(error) { if (error) showToast(trError(error)); return !!error; }
 
       async function sync(force) {
         const no = ++syncNo, mode = state.mode, c = db();
@@ -937,7 +945,7 @@
         if (d.error || s.error || r.error) return showToast("Sunucuya ulaşılamadı");
         state.deals.forEach(x => {
           const row = d.data.find(y => y.id === MAP[x.id]);
-          if (row) { x.stock = row.stock; x.dealSec = Math.max(0, Math.round((Date.parse(row.ends_at) - Date.now()) / 1000)); }
+          if (row) { x.title = row.title || x.title; x.price = Number(row.price || x.price); x.oldPrice = Number(row.old_price || x.oldPrice); x.stock = row.stock; x.dealSec = Math.max(0, Math.round((Date.parse(row.ends_at) - Date.now()) / 1000)); }
         });
         const uid = session && session.user.id;
         if (mode === "merchant") {
@@ -1024,6 +1032,18 @@
         if (own) state.merchantStore = own;
         else if (state.merchantStore === "Tümü") state.merchantStore = Object.keys(STORE_AUTH)[0];
         baseRender();
+        document.querySelectorAll("[data-pick]").forEach(b => { b.onclick = () => { state.selectedRes = b.dataset.pick; render(); }; });
+        document.querySelectorAll("[data-past]").forEach(b => { b.onclick = () => { state.showPast = b.dataset.past === "1"; render(); }; });
+        document.querySelectorAll("[data-splus]").forEach(b => {
+          b.parentElement.insertAdjacentHTML("afterend", `<button type="button" class="btn" data-extend="${b.dataset.splus}">+1 saat</button>`);
+        });
+        document.querySelectorAll("[data-extend]").forEach(b => { b.onclick = () => act(async () => {
+          const deal = state.deals.find(x => x.id === b.dataset.extend);
+          const ends_at = new Date(Date.now() + (deal.dealSec + 3600) * 1000).toISOString();
+          const { data, error } = await esnaf.from("deals").update({ ends_at }).eq("id", MAP[deal.id]).select();
+          if (!fail(error)) showToast(data.length ? "Kampanya 1 saat uzatıldı" : "Bu dükkân için giriş yapmalısın");
+        }); });
+        freeText();
         if (state.mode === "customer") {
           const label = { delivered: "Teslim edildi ✓", cancelled: "İptal · iade", latecancel: "Geç iptal", noshow: "Gelmedi" };
           const past = state.reservations.filter(x => label[x.status]).slice(0, 10);
@@ -1057,7 +1077,11 @@
         if (reset) reset.remove();
         const send = (code, status) => act(async () => {
           const { error } = await esnaf.rpc("store_action", { p_code: code, p_status: status });
-          if (!fail(error)) showToast(status === "verified" ? "Kod doğrulandı" : "Teslim edildi");
+          state.verifyFeedback = error
+            ? { ok: false, text: `${code || "Boş kod"}: ${trError(error)}` }
+            : { ok: true, text: `${code}: ${status === "verified" ? "doğrulandı" : "teslim edildi"}` };
+          const input = q("#codeInput");
+          if (input && !error) input.value = "";
         });
         const verify = q("#verifyCodeBtn");
         if (verify) verify.onclick = () => send(q("#codeInput").value.trim().toUpperCase(), "verified");
@@ -1084,6 +1108,18 @@
       document.getElementById("tabCustomer").parentElement.style.display = "none";
       document.getElementById("eventsBtn").style.display = "none";
       render();
+      function freeText() {
+        document.querySelectorAll("[data-free]").forEach(el => {
+          const r = state.reservations.find(x => x.id === el.dataset.free);
+          if (!r) return;
+          const left = r.status === "active" ? r.remainingSec - 480 : 0;
+          el.textContent = left > 0
+            ? `Ücretsiz iptal için ${formatMS(left)} kaldı. Sonrasında veya gelmezsen ön ödeme iade edilmez.`
+            : "Ücretsiz iptal süresi doldu: iptal edersen ön ödeme iade edilmez.";
+        });
+      }
+      const formatMS = n => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+      setInterval(freeText, 1000);
       sync(true).catch(() => showToast("Sunucuya ulaşılamadı"));
 
       render();

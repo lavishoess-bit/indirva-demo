@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>İndirva Ön Ödeme MVP - Haritalı Prototip</title>
+  <title>İndirva Ön Ödeme MVP</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
@@ -87,7 +87,6 @@
     .chip { border: 1px solid var(--line); background: var(--surface); color: #334155; font-size: 12px; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
     .chip.active { background: var(--ink); color: #ffffff; border-color: var(--ink); }
 
-    /* Kompakt Harita Kartı */
     .map-card {
       position: relative; background: var(--surface); border: 1px solid var(--line);
       border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 12px;
@@ -106,35 +105,23 @@
     #dealMap { width: 100%; height: 185px; z-index: 1; transition: height 0.2s ease; }
     #dealMap.expanded { height: 320px; }
 
-    /* Yuvarlak ürün emojili pin */
     .emoji-pin {
-      position: relative;
-      width: 38px; height: 38px;
-      border-radius: 999px;
-      background: #ffffff;
-      border: 2.5px solid #0f172a;
+      position: relative; width: 38px; height: 38px; border-radius: 999px;
+      background: #ffffff; border: 2.5px solid #0f172a;
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
       display: flex; align-items: center; justify-content: center;
-      font-size: 18px; line-height: 1;
-      transform: translate(-50%, -50%);
-      cursor: pointer;
+      font-size: 18px; line-height: 1; transform: translate(-50%, -50%); cursor: pointer;
     }
-    .emoji-pin.urgent {
-      border-color: #e11d48;
-      box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.16), 0 4px 12px rgba(15, 23, 42, 0.22);
-    }
+    .emoji-pin.urgent { border-color: #e11d48; box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.16), 0 4px 12px rgba(15, 23, 42, 0.22); }
     .emoji-pin-badge {
-      position: absolute; top: -6px; right: -8px;
-      background: #059669; color: #ffffff;
-      font-size: 9px; font-weight: 900; padding: 1px 4px;
-      border-radius: 999px; border: 1.5px solid #ffffff;
-      white-space: nowrap; font-variant-numeric: tabular-nums;
+      position: absolute; top: -6px; right: -8px; background: #059669; color: #ffffff;
+      font-size: 9px; font-weight: 900; padding: 1px 4px; border-radius: 999px;
+      border: 1.5px solid #ffffff; white-space: nowrap; font-variant-numeric: tabular-nums;
     }
     .emoji-pin.urgent .emoji-pin-badge { background: #e11d48; }
 
     .user-dot {
-      width: 16px; height: 16px; border-radius: 50%;
-      background: #2563eb; border: 3px solid #ffffff;
+      width: 16px; height: 16px; border-radius: 50%; background: #2563eb; border: 3px solid #ffffff;
       box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.22), 0 2px 8px rgba(15, 23, 42, 0.35);
       transform: translate(-50%, -50%);
     }
@@ -145,14 +132,7 @@
     .deal-media { position: relative; width: 92px; height: 100%; min-height: 106px; border-radius: 13px; overflow: hidden; background: #e2e8f0; display: flex; flex-direction: column; justify-content: flex-end; }
     .deal-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
     .discount-badge { position: absolute; top: 6px; left: 6px; background: rgba(5, 150, 105, 0.94); color: #ffffff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px; white-space: nowrap; z-index: 2; }
-
-    .flash-strip {
-      position: relative; z-index: 2;
-      background: linear-gradient(90deg, #f97316 0%, #ec4899 100%);
-      color: #ffffff; font-size: 10px; font-weight: 800;
-      padding: 3px 6px; text-align: center; letter-spacing: 0.02em;
-      font-variant-numeric: tabular-nums; white-space: nowrap;
-    }
+    .flash-strip { position: relative; z-index: 2; background: linear-gradient(90deg, #f97316 0%, #ec4899 100%); color: #ffffff; font-size: 10px; font-weight: 800; padding: 3px 6px; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .flash-strip.urgent { background: linear-gradient(90deg, #dc2626 0%, #e11d48 100%); }
 
     .deal-body { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; }
@@ -209,23 +189,12 @@
     .card-option.selected { border-color: var(--ink); background: #f8fafc; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 
-    .setting-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-soft);
-      margin-bottom: 10px;
-    }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-soft); margin-bottom: 10px; }
     .setting-title { font-size: 14px; font-weight: 800; color: var(--text); }
     .setting-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .toggle {
-      position: relative; width: 46px; height: 26px; border-radius: 999px; border: none;
-      background: #cbd5e1; cursor: pointer; transition: background 0.2s ease; flex-shrink: 0; padding: 0;
-    }
+    .toggle { position: relative; width: 46px; height: 26px; border-radius: 999px; border: none; background: #cbd5e1; cursor: pointer; transition: background 0.2s ease; flex-shrink: 0; padding: 0; }
     .toggle.on { background: var(--emerald); }
-    .toggle::after {
-      content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
-      border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
-      transition: transform 0.2s ease;
-    }
+    .toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2); transition: transform 0.2s ease; }
     .toggle.on::after { transform: translateX(20px); }
 
     .toast {
@@ -247,11 +216,11 @@
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
         <button class="events-btn" id="settingsBtn" type="button" style="display:none;">⚙ Ayarlar</button>
-        <button class="events-btn" id="eventsBtn" type="button">Olaylar (0)</button>
+        <button class="events-btn" id="eventsBtn" type="button" style="display:none;">Olaylar (0)</button>
       </div>
     </div>
 
-    <div class="mode-switch">
+    <div class="mode-switch" style="display:none;">
       <button class="mode-btn active" id="tabCustomer" type="button">Müşteri Görünümü</button>
       <button class="mode-btn" id="tabMerchant" type="button">Esnaf / Kasa Paneli</button>
     </div>
@@ -306,96 +275,83 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script>
     (function () {
+      const SUPABASE_URL = "https://aralpnbvuuhvyowlvrlz.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_dykmf0tSRm3pjfFLGhn4FA_p3oIMnsy";
+      const musteri = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: "indirva-musteri" } });
+      const esnaf = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: "indirva-esnaf" } });
+
       const DEALS_SEED = [
-        { id: "sb-1", store: "Köşe Kahve", branch: "Bağcılar Meydan", category: "Kahve", title: "Iced Caffè Latte (Grande) & Kruvasan", price: 185, oldPrice: 285, stock: 4, distanceM: 180, dealSec: 22 * 60 + 40, lat: 41.0341, lng: 28.8568, img: "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=400&q=75" },
-        { id: "kd-1", store: "Fincan Evi", branch: "Bağcılar Meydan", category: "Tatlı", title: "Türk Kahvesi & Fındık Kremalı Tart", price: 110, oldPrice: 160, stock: 6, distanceM: 240, dealSec: 35 * 60 + 15, lat: 41.0348, lng: 28.8576, img: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=400&q=75" },
-        { id: "el-1", store: "Demlik Lab", branch: "Bağcılar Meydan", category: "Sandviç", title: "Soğuk Americano & Sandviç Menü", price: 135, oldPrice: 205, stock: 5, distanceM: 310, dealSec: 4 * 60 + 50, lat: 41.0334, lng: 28.8559, img: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=400&q=75" },
-        { id: "sbk-1", store: "Mahalle Fırını", branch: "Bağcılar Meydan", category: "Fırın", title: "Karışık Börek Tabağı & Ayran", price: 95, oldPrice: 140, stock: 7, distanceM: 150, dealSec: 28 * 60 + 5, lat: 41.0345, lng: 28.8562, img: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=75" }
+        { id: "sb-1", store: "Köşe Kahve", branch: "Bağcılar Meydan", category: "Kahve", title: "Iced Caffè Latte (Grande) & Kruvasan", price: 185, oldPrice: 285, stock: 4, distanceM: 180, dealSec: 1360, lat: 41.0341, lng: 28.8568, img: "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=400&q=75" },
+        { id: "kd-1", store: "Fincan Evi", branch: "Bağcılar Meydan", category: "Tatlı", title: "Türk Kahvesi & Fındık Kremalı Tart", price: 110, oldPrice: 160, stock: 6, distanceM: 240, dealSec: 2115, lat: 41.0348, lng: 28.8576, img: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=400&q=75" },
+        { id: "el-1", store: "Demlik Lab", branch: "Bağcılar Meydan", category: "Sandviç", title: "Soğuk Americano & Sandviç Menü", price: 135, oldPrice: 205, stock: 5, distanceM: 310, dealSec: 290, lat: 41.0334, lng: 28.8559, img: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=400&q=75" },
+        { id: "sbk-1", store: "Mahalle Fırını", branch: "Bağcılar Meydan", category: "Fırın", title: "Karışık Börek Tabağı & Ayran", price: 95, oldPrice: 140, stock: 7, distanceM: 150, dealSec: 1685, lat: 41.0345, lng: 28.8562, img: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=75" }
       ];
 
-      const CATEGORY_EMOJI = {
-        Kahve: "☕",
-        Tatlı: "🍰",
-        Fırın: "🥐",
-        Sandviç: "🥪"
-      };
-
-      const STORE_AUTH = {
-        "Köşe Kahve": { id: "kosekahve" },
-        "Fincan Evi": { id: "fincanevi" },
-        "Demlik Lab": { id: "demliklab" },
-        "Mahalle Fırını": { id: "mahallefirini" }
-      };
-
+      const CATEGORY_EMOJI = { Kahve: "☕", Tatlı: "🍰", Fırın: "🥐", Sandviç: "🥪" };
+      const STORE_NAMES = ["Köşe Kahve", "Fincan Evi", "Demlik Lab", "Mahalle Fırını"];
       const DEFAULT_CARDS = [{ id: "c-1", label: "Visa", last4: "4512", exp: "08/28" }];
       const EMPTY_STATS = { soldQty: 0, grossRevenue: 0, collectedPrepay: 0, collectedBalance: 0, noshowCount: 0 };
 
       let memoryStorage = {};
       function readStore(key, fallback) {
-        try {
-          const raw = window.localStorage.getItem(key);
-          return raw ? JSON.parse(raw) : fallback;
-        } catch (e) {
-          return memoryStorage[key] !== undefined ? memoryStorage[key] : fallback;
-        }
+        try { const raw = window.localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+        catch (e) { return memoryStorage[key] !== undefined ? memoryStorage[key] : fallback; }
       }
       function writeStore(key, val) {
-        try {
-          window.localStorage.setItem(key, JSON.stringify(val));
-        } catch (e) {
-          memoryStorage[key] = val;
-        }
-      }
-
-      function initStats() {
-        const saved = readStore("indirva_stats_v1", {});
-        const out = {};
-        Object.keys(STORE_AUTH).forEach(store => {
-          out[store] = Object.assign({}, EMPTY_STATS, saved[store] || {});
-        });
-        return out;
+        try { window.localStorage.setItem(key, JSON.stringify(val)); }
+        catch (e) { memoryStorage[key] = val; }
       }
 
       const state = {
-        mode: "customer",
+        mode: new URLSearchParams(location.search).has("esnaf") ? "merchant" : "customer",
         category: "Tümü",
         onlyFav: false,
         mapExpanded: false,
         userLoc: null,
         userAccuracyM: null,
         followUserLoc: false,
-        merchantStore: "Tümü",
-        loggedInStores: readStore("indirva_auth_v1", {}),
+        merchantStore: STORE_NAMES[0],
+        loggedInStores: {},
         loginError: "",
-        credit: 0,
         deals: JSON.parse(JSON.stringify(DEALS_SEED)),
         quantities: { "sb-1": 1, "kd-1": 1, "el-1": 1, "sbk-1": 1 },
         favorites: readStore("indirva_favs", []),
         cards: readStore("indirva_cards", DEFAULT_CARDS),
         selectedCardId: DEFAULT_CARDS[0].id,
         reservations: [],
-        statsByStore: initStats(),
+        selectedRes: null,
+        showPast: false,
+        historyOpen: false,
+        statsByStore: {},
         verifiedCodeInput: "",
         verifyFeedback: null,
-        events: [{ time: nowTime(), text: "İndirva Ön Ödeme MVP hazır." }],
+        lastCancelNotice: null,
+        events: [],
         pendingPayDealId: null,
         showAddCardForm: false,
-        soundEnabled: readStore("indirva_sound_enabled", true)
+        soundEnabled: readStore("indirva_sound_enabled", true),
+        draft: {}
       };
 
-      function nowTime() { return new Date().toTimeString().slice(0, 5); }
-      function formatTL(val) { return Number(val || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " TL"; }
-      function formatWholeTL(val) { return Math.round(Number(val || 0)).toLocaleString("tr-TR") + " TL"; }
-      function calcPrepay(total) { return Math.round(total * 0.15 * 100) / 100; }
-      function addEvent(text) { state.events.unshift({ time: nowTime(), text }); if (state.events.length > 40) state.events.pop(); }
+      const db = () => (state.mode === "merchant" ? esnaf : musteri);
+      let signature = "", syncNo = 0, busy = false;
+      const knownCustomerStatus = {};
+      let seenActiveIds = null, seenStatusMap = {}, audioCtx = null, beepBuffer = null;
 
-      function formatHMS(totalSec) {
-        const s = Math.max(0, Math.floor(totalSec || 0));
-        const h = String(Math.floor(s / 3600)).padStart(2, "0");
-        const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
-        const sec = String(s % 60).padStart(2, "0");
-        return `${h}:${m}:${sec}`;
-      }
+      const nowTime = () => new Date().toTimeString().slice(0, 5);
+      const formatTL = v => Number(v || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " TL";
+      const formatWholeTL = v => Math.round(Number(v || 0)).toLocaleString("tr-TR") + " TL";
+      const calcPrepay = total => Math.round(total * 0.15 * 100) / 100;
+      const formatMS = n => `${String(Math.floor(Math.max(0, n) / 60)).padStart(2, "0")}:${String(Math.max(0, n) % 60).padStart(2, "0")}`;
+      const formatHMS = s => {
+        const x = Math.max(0, Math.floor(s || 0));
+        return `${String(Math.floor(x / 3600)).padStart(2, "0")}:${String(Math.floor((x % 3600) / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
+      };
+      const trError = e => (e && e.code === "P0001" ? e.message : "İşlem yapılamadı, tekrar dene.");
+      const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+
+      function addEvent(text) { state.events.unshift({ time: nowTime(), text }); if (state.events.length > 40) state.events.pop(); }
+      function fail(error) { if (error) showToast(trError(error)); return !!error; }
 
       let toastTimer = null;
       function showToast(msg) {
@@ -403,104 +359,141 @@
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
-      }
-
-      function isIOS() { return /iPhone|iPad|iPod/i.test(navigator.userAgent || ""); }
-      function getMapsUrls(deal) {
-        return {
-          google: `https://www.google.com/maps/dir/?api=1&destination=${deal.lat},${deal.lng}&travelmode=walking`,
-          apple: `https://maps.apple.com/?daddr=${deal.lat},${deal.lng}&dirflg=w`
-        };
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
       }
 
       function calcDistanceMeters(lat1, lng1, lat2, lng2) {
-        const R = 6371000;
-        const toRad = d => d * Math.PI / 180;
-        const dLat = toRad(lat2 - lat1);
-        const dLng = toRad(lng2 - lng1);
+        const R = 6371000, toRad = d => (d * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
         const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
         return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
       }
 
       function aggregateStats(storeFilter) {
-        const keys = storeFilter === "Tümü" ? Object.keys(STORE_AUTH) : [storeFilter];
+        const keys = storeFilter === "Tümü" ? STORE_NAMES : [storeFilter];
         return keys.reduce((acc, k) => {
           const s = state.statsByStore[k] || EMPTY_STATS;
-          acc.soldQty += s.soldQty;
-          acc.grossRevenue += s.grossRevenue;
-          acc.collectedPrepay += s.collectedPrepay;
-          acc.collectedBalance += s.collectedBalance;
-          acc.noshowCount += s.noshowCount;
+          acc.soldQty += s.soldQty; acc.grossRevenue += s.grossRevenue;
+          acc.collectedPrepay += s.collectedPrepay; acc.collectedBalance += s.collectedBalance; acc.noshowCount += s.noshowCount;
           return acc;
         }, Object.assign({}, EMPTY_STATS));
       }
 
-      // ---- Leaflet Harita + Müşteri Konumu ----
-      let leafletMap = null;
-      let markersLayer = null;
-      let userMarker = null;
-      let userAccuracyCircle = null;
-      let geoWatchId = null;
+      // ---- Sesli Uyarı ----
+      function ensureAudio() {
+        if (audioCtx && beepBuffer) return;
+        if (navigator.audioSession) navigator.audioSession.type = "playback";
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = new Ctx();
+        const rate = audioCtx.sampleRate;
+        beepBuffer = audioCtx.createBuffer(1, Math.floor(rate * 1.1), rate);
+        const data = beepBuffer.getChannelData(0);
+        const NOTES = [[1318, 0, 0.25], [1976, 0.09, 0.9], [2637, 0.09, 0.6]];
+        for (let i = 0; i < data.length; i++) {
+          let y = 0;
+          for (const [f, start, len] of NOTES) {
+            const x = i / rate - start;
+            if (x >= 0 && x < len) y += Math.min(1, x / 0.01) * Math.pow(0.003, x / len) * Math.sin(2 * Math.PI * f * x);
+          }
+          data[i] = Math.max(-1, Math.min(1, y * 0.5));
+        }
+        if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {});
+      }
+
+      function unlockAudio() {
+        if (state.mode !== "merchant" || !state.soundEnabled) return;
+        try { ensureAudio(); if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {}); } catch (e) {}
+      }
+
+      ["pointerdown", "touchstart", "click"].forEach(evt => {
+        document.addEventListener(evt, unlockAudio, { passive: true });
+      });
+
+      function beep(force) {
+        if (!force && !state.soundEnabled) return;
+        try {
+          ensureAudio();
+          if (!audioCtx || !beepBuffer) return;
+          const play = () => {
+            if (audioCtx.state !== "running") return;
+            const src = audioCtx.createBufferSource();
+            src.buffer = beepBuffer;
+            src.connect(audioCtx.destination);
+            src.start();
+          };
+          audioCtx.resume().then(play, play);
+        } catch (e) {}
+      }
+
+      function alertMerchantChanges() {
+        if (state.mode !== "merchant" || !Object.keys(state.loggedInStores).length) {
+          seenActiveIds = null;
+          seenStatusMap = {};
+          return;
+        }
+        const activeIds = state.reservations.filter(x => x.status === "active").map(x => x.id);
+        let shouldBeep = false;
+
+        if (seenActiveIds && activeIds.some(id => !seenActiveIds.has(id))) {
+          shouldBeep = true;
+          showToast("🔔 Yeni rezervasyon");
+          addEvent("Yeni rezervasyon geldi");
+        }
+
+        const cancelledNow = state.reservations.filter(x => {
+          if (x.status !== "cancelled" && x.status !== "latecancel") return false;
+          const prev = seenStatusMap[x.id];
+          return prev && prev !== x.status && (prev === "active" || prev === "verified");
+        });
+
+        if (cancelledNow.length) {
+          const last = cancelledNow[cancelledNow.length - 1];
+          const label = last.status === "cancelled" ? "İptal edildi · iade" : "Geç iptal · iade yok";
+          state.lastCancelNotice = `🚫 Müşteri iptali: ${last.code} (${label})`;
+          shouldBeep = true;
+          showToast(`🚫 İptal edildi · ${last.code}`);
+          addEvent(`Müşteri iptali: ${last.code} (${label})`);
+        }
+
+        if (shouldBeep && state.soundEnabled) beep(false);
+        seenActiveIds = new Set([...(seenActiveIds || []), ...activeIds]);
+        state.reservations.forEach(x => { seenStatusMap[x.id] = x.status; });
+      }
+
+      // ---- Harita & GPS ----
+      let leafletMap = null, markersLayer = null, userMarker = null, userAccuracyCircle = null, geoWatchId = null;
 
       function updateUserLocationLayer() {
         if (!leafletMap || !state.userLoc) return;
         const latlng = [state.userLoc.lat, state.userLoc.lng];
         if (!userMarker) {
-          const icon = L.divIcon({
-            className: "",
-            html: `<div class="user-dot" title="Konumunuz"></div>`,
-            iconSize: [0, 0]
-          });
-          userMarker = L.marker(latlng, { icon, zIndexOffset: 500 }).addTo(leafletMap).bindPopup("Konumunuz");
-        } else {
-          userMarker.setLatLng(latlng);
-        }
+          userMarker = L.marker(latlng, { icon: L.divIcon({ className: "", html: `<div class="user-dot"></div>`, iconSize: [0, 0] }), zIndexOffset: 500 }).addTo(leafletMap).bindPopup("Konumunuz");
+        } else userMarker.setLatLng(latlng);
         const radius = Math.min(180, Math.max(20, Number(state.userAccuracyM) || 35));
         if (!userAccuracyCircle) {
-          userAccuracyCircle = L.circle(latlng, {
-            radius,
-            color: "#2563eb",
-            weight: 1,
-            fillColor: "#3b82f6",
-            fillOpacity: 0.14
-          }).addTo(leafletMap);
-        } else {
-          userAccuracyCircle.setLatLng(latlng).setRadius(radius);
-        }
+          userAccuracyCircle = L.circle(latlng, { radius, color: "#2563eb", weight: 1, fillColor: "#3b82f6", fillOpacity: 0.14 }).addTo(leafletMap);
+        } else userAccuracyCircle.setLatLng(latlng).setRadius(radius);
       }
 
       function requestUserLocation(focusNow) {
-        if (!navigator.geolocation) {
-          if (focusNow) showToast("Bu cihazda konum desteklenmiyor");
-          return;
-        }
+        if (!navigator.geolocation) { if (focusNow) showToast("Bu cihazda konum desteklenmiyor"); return; }
         if (focusNow) state.followUserLoc = true;
-
         navigator.geolocation.getCurrentPosition(
           pos => {
             state.userLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
             state.userAccuracyM = pos.coords.accuracy;
             updateUserLocationLayer();
-            if (focusNow && leafletMap) {
-              leafletMap.setView([state.userLoc.lat, state.userLoc.lng], 17);
-            }
+            if (focusNow && leafletMap) leafletMap.setView([state.userLoc.lat, state.userLoc.lng], 17);
             const btn = document.getElementById("locateMeBtn");
             if (btn) btn.classList.toggle("active", state.followUserLoc);
           },
-          () => {
-            if (focusNow) showToast("Konum izni verilmedi · Bağcılar Meydan gösteriliyor");
-          },
+          () => { if (focusNow) showToast("Konum izni verilmedi · Bağcılar Meydan gösteriliyor"); },
           { enableHighAccuracy: true, timeout: 8000, maximumAge: 15000 }
         );
-
         if (geoWatchId === null) {
           geoWatchId = navigator.geolocation.watchPosition(
-            pos => {
-              state.userLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-              state.userAccuracyM = pos.coords.accuracy;
-              updateUserLocationLayer();
-            },
+            pos => { state.userLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude }; state.userAccuracyM = pos.coords.accuracy; updateUserLocationLayer(); },
             () => {},
             { enableHighAccuracy: true, maximumAge: 20000 }
           );
@@ -510,13 +503,9 @@
       function syncDealMap(filteredDeals) {
         const mapEl = document.getElementById("dealMap");
         if (!mapEl || typeof L === "undefined") return;
-
         if (!leafletMap || !mapEl._leaflet_id) {
-          leafletMap = L.map(mapEl, { zoomControl: false, attributionControl: false })
-            .setView([41.0342, 28.8566], 16);
-          L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            maxZoom: 19
-          }).addTo(leafletMap);
+          leafletMap = L.map(mapEl, { zoomControl: false, attributionControl: false }).setView([41.0342, 28.8566], 16);
+          L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(leafletMap);
           markersLayer = L.layerGroup().addTo(leafletMap);
           leafletMap.on("dragstart", () => {
             state.followUserLoc = false;
@@ -524,57 +513,41 @@
             if (btn) btn.classList.remove("active");
           });
         }
-
         markersLayer.clearLayers();
         const bounds = [];
-
         filteredDeals.forEach(d => {
           if (d.dealSec <= 0 || d.stock < 1) return;
           const pct = Math.round((1 - d.price / d.oldPrice) * 100);
           const urgent = d.dealSec <= 300;
           const emoji = CATEGORY_EMOJI[d.category] || "🛍️";
-          const icon = L.divIcon({
-            className: "",
-            html: `<div class="emoji-pin ${urgent ? "urgent" : ""}"><span>${emoji}</span><span class="emoji-pin-badge">-%${pct}</span></div>`,
-            iconSize: [0, 0]
-          });
-          const marker = L.marker([d.lat, d.lng], { icon }).addTo(markersLayer);
-          const distText = state.userLoc
-            ? `~${calcDistanceMeters(state.userLoc.lat, state.userLoc.lng, d.lat, d.lng)} m`
-            : `~${d.distanceM} m`;
-          marker.bindPopup(`
-            <div style="min-width:170px;">
-              <div style="font-weight:800;font-size:13px;color:#0f172a;">${emoji} ${d.store} · <span style="color:#64748b;font-weight:600;">${distText}</span></div>
-              <div style="font-size:11px;color:#64748b;margin:2px 0 6px;">${d.title}</div>
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                <strong style="color:#059669;font-size:13px;">${formatWholeTL(d.price)}</strong>
-                <button type="button" class="lock-btn" style="height:26px;font-size:11px;padding:0 10px;" data-map-lock="${d.id}">Rezerve Et</button>
-              </div>
-            </div>
-          `);
+          const marker = L.marker([d.lat, d.lng], {
+            icon: L.divIcon({ className: "", html: `<div class="emoji-pin ${urgent ? "urgent" : ""}"><span>${emoji}</span><span class="emoji-pin-badge">-%${pct}</span></div>`, iconSize: [0, 0] })
+          }).addTo(markersLayer);
+          const distText = state.userLoc ? `~${calcDistanceMeters(state.userLoc.lat, state.userLoc.lng, d.lat, d.lng)} m` : `~${d.distanceM} m`;
+          marker.bindPopup(`<div style="min-width:170px;"><div style="font-weight:800;font-size:13px;color:#0f172a;">${emoji} ${d.store} · <span style="color:#64748b;font-weight:600;">${distText}</span></div><div style="font-size:11px;color:#64748b;margin:2px 0 6px;">${d.title}</div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><strong style="color:#059669;font-size:13px;">${formatWholeTL(d.price)}</strong><button type="button" class="lock-btn" style="height:26px;font-size:11px;padding:0 10px;" data-map-lock="${d.id}">Rezerve Et</button></div></div>`);
           marker.on("popupopen", () => {
             const btn = document.querySelector(`[data-map-lock="${d.id}"]`);
             if (btn) btn.onclick = () => openPayModal(d.id);
           });
           bounds.push([d.lat, d.lng]);
         });
-
         updateUserLocationLayer();
-
         setTimeout(() => {
           if (!leafletMap) return;
           leafletMap.invalidateSize();
-          if (state.followUserLoc && state.userLoc) {
-            leafletMap.setView([state.userLoc.lat, state.userLoc.lng], 17);
-          } else if (bounds.length > 1) {
-            leafletMap.fitBounds(bounds, { padding: [28, 28], maxZoom: 17 });
-          } else if (bounds.length === 1) {
-            leafletMap.setView(bounds[0], 17);
-          }
+          if (state.followUserLoc && state.userLoc) leafletMap.setView([state.userLoc.lat, state.userLoc.lng], 17);
+          else if (bounds.length > 1) leafletMap.fitBounds(bounds, { padding: [28, 28], maxZoom: 17 });
+          else if (bounds.length === 1) leafletMap.setView(bounds[0], 17);
         }, 60);
       }
 
+      // ---- Render ----
       function render() {
+        const own = Object.keys(state.loggedInStores)[0];
+        if (own) state.merchantStore = own;
+        else if (!STORE_NAMES.includes(state.merchantStore)) state.merchantStore = STORE_NAMES[0];
+
+        document.getElementById("settingsBtn").style.display = (state.mode === "merchant" && own) ? "inline-flex" : "none";
         document.getElementById("eventsBtn").textContent = `Olaylar (${state.events.length})`;
         document.getElementById("tabCustomer").classList.toggle("active", state.mode === "customer");
         document.getElementById("tabMerchant").classList.toggle("active", state.mode === "merchant");
@@ -585,11 +558,32 @@
           custEl.style.display = "block";
           merchEl.style.display = "none";
           renderCustomer(custEl);
+          renderHistoryBox();
         } else {
           custEl.style.display = "none";
           merchEl.style.display = "block";
+          const box = document.getElementById("historyBox");
+          if (box) box.remove();
           renderMerchant(merchEl);
         }
+        updateFreeCancelTexts();
+      }
+
+      function renderHistoryBox() {
+        const label = { delivered: "Teslim edildi ✓", cancelled: "İptal · iade", latecancel: "Geç iptal", noshow: "Gelmedi" };
+        const past = state.reservations.filter(x => label[x.status]).slice(0, 10);
+        const tab = document.getElementById("tabCustomer").parentElement;
+        let box = document.getElementById("historyBox");
+        if (box) box.remove();
+        if (!past.length) return;
+        tab.insertAdjacentHTML("afterend", `
+          <details id="historyBox" class="verify-banner" style="margin-bottom:12px;" ${state.historyOpen ? "open" : ""}>
+            <summary>Siparişlerim (${past.length}) · Son: ${label[past[0].status]}</summary>
+            ${past.map(x => `<div style="margin-top:10px;"><strong>${x.store}</strong> · ${x.code}<br/>${x.qty}× ${x.title}<br/>${label[x.status]}</div>`).join("")}
+          </details>
+        `);
+        box = document.getElementById("historyBox");
+        if (box) box.ontoggle = () => { state.historyOpen = box.open; };
       }
 
       function renderCustomer(container) {
@@ -598,39 +592,27 @@
 
         const resCardHtml = !primaryRes ? `
           <div class="card">
-            <div class="res-strip">
-              <div class="res-strip-left"><span class="dot"></span><span>Aktif rezervasyon yok</span></div>
+            <div class="res-strip"><div class="res-strip-left"><span class="dot"></span><span>Aktif rezervasyon yok</span></div></div>
+          </div>
+        ` : `
+          <div class="card">
+            <div class="res-strip"><div class="res-strip-left"><span class="dot live"></span><span>Aktif Rezervasyon (${activeRes.length})</span></div></div>
+            ${activeRes.length > 1 ? `<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;">${activeRes.map(r => `<button type="button" class="btn ${r.id === primaryRes.id ? "btn-dark" : ""}" data-pick="${r.id}">${r.code}</button>`).join("")}</div>` : ""}
+            <div class="res-meta">
+              <span><strong>${primaryRes.store}</strong> · Kod: <strong>${primaryRes.code}</strong></span>
+              <span class="timer-pill" data-res-timer="${primaryRes.id}">${formatMS(primaryRes.remainingSec)}</span>
+            </div>
+            <div class="res-breakdown">${primaryRes.qty}× ${primaryRes.title}<br/>Ön ödeme: <strong>${formatTL(primaryRes.prepay)}</strong> · Mağazada kalan: <strong>${formatTL(primaryRes.remaining)}</strong></div>
+            <div class="verify-banner err" style="margin-bottom:10px;" data-free="${primaryRes.id}"></div>
+            <div class="btn-row">
+              <button class="btn btn-dark" type="button" data-open-maps="${primaryRes.id}">Yol Tarifi (Yaya)</button>
+              <button class="btn btn-rose-soft" type="button" data-cancel-res="${primaryRes.id}">İptal Et</button>
             </div>
           </div>
-        ` : (() => {
-          const mins = String(Math.floor(primaryRes.remainingSec / 60)).padStart(2, "0");
-          const secs = String(primaryRes.remainingSec % 60).padStart(2, "0");
-          return `
-            <div class="card">
-              <div class="res-strip">
-                <div class="res-strip-left"><span class="dot live"></span><span>Aktif Rezervasyon (${activeRes.length})</span></div>
-              </div>
-              ${activeRes.length > 1 ? `<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;">${activeRes.map(r => `<button type="button" class="btn ${r.id === primaryRes.id ? "btn-dark" : ""}" data-pick="${r.id}">${r.code}</button>`).join("")}</div>` : ""}
-              <div class="res-meta">
-                <span><strong>${primaryRes.store}</strong> · Kod: <strong>${primaryRes.code}</strong></span>
-                <span class="timer-pill" data-res-timer="${primaryRes.id}">${mins}:${secs}</span>
-              </div>
-              <div class="res-breakdown">
-                ${primaryRes.qty}× ${primaryRes.title}<br/>
-                Ön ödeme: <strong>${formatTL(primaryRes.prepay)}</strong> · Mağazada kalan: <strong>${formatTL(primaryRes.remaining)}</strong>
-              </div>
-              <div class="verify-banner err" style="margin-bottom:10px;" data-free="${primaryRes.id}"></div>
-              <div class="btn-row">
-                <button class="btn btn-dark" type="button" data-open-maps="${primaryRes.id}">Yol Tarifi (Yaya)</button>
-                <button class="btn btn-rose-soft" type="button" data-cancel-res="${primaryRes.id}">İptal Et</button>
-              </div>
-            </div>
-          `;
-        })();
+        `;
 
         const categories = ["Tümü", "Kahve", "Tatlı", "Fırın", "Sandviç"];
         const chipsHtml = categories.map(cat => `<button class="chip ${state.category === cat ? "active" : ""}" type="button" data-cat="${cat}">${cat}</button>`).join("");
-
         const filtered = state.deals.filter(d => (state.category === "Tümü" || d.category === state.category) && (!state.onlyFav || state.favorites.includes(d.id)));
         const activeMapCount = filtered.filter(d => d.dealSec > 0 && d.stock > 0).length;
 
@@ -652,44 +634,26 @@
           const discountPct = Math.round((1 - deal.price / deal.oldPrice) * 100);
           const prepay = calcPrepay(deal.price * qty);
           const isFav = state.favorites.includes(deal.id);
-          const isExpired = deal.dealSec <= 0;
-          const isUrgent = !isExpired && deal.dealSec <= 300;
-          const distText = state.userLoc
-            ? `~${calcDistanceMeters(state.userLoc.lat, state.userLoc.lng, deal.lat, deal.lng)} m`
-            : `~${deal.distanceM} m`;
-
+          const isExpired = deal.dealSec <= 0, isUrgent = !isExpired && deal.dealSec <= 300;
+          const distText = state.userLoc ? `~${calcDistanceMeters(state.userLoc.lat, state.userLoc.lng, deal.lat, deal.lng)} m` : `~${deal.distanceM} m`;
           return `
             <div class="deal-card">
               <div class="deal-media">
                 <img src="${deal.img}" alt="${deal.title}" loading="lazy" />
                 <span class="discount-badge">-%${discountPct}</span>
-                <div class="flash-strip ${isUrgent ? "urgent" : ""}" data-deal-timer="${deal.id}">
-                  ${isExpired ? "Süre Doldu" : `⚡ ${formatHMS(deal.dealSec)}`}
-                </div>
+                <div class="flash-strip ${isUrgent ? "urgent" : ""}" data-deal-timer="${deal.id}">${isExpired ? "Süre Doldu" : `⚡ ${formatHMS(deal.dealSec)}`}</div>
               </div>
               <div class="deal-body">
                 <div>
-                  <div class="deal-top">
-                    <span class="deal-store"><strong>${deal.store}</strong> · ${distText} · Stok: ${deal.stock}</span>
-                    <button class="heart-btn ${isFav ? "active" : ""}" type="button" data-fav="${deal.id}">♥</button>
-                  </div>
+                  <div class="deal-top"><span class="deal-store"><strong>${deal.store}</strong> · ${distText} · Stok: ${deal.stock}</span><button class="heart-btn ${isFav ? "active" : ""}" type="button" data-fav="${deal.id}">♥</button></div>
                   <div class="deal-title">${deal.title}</div>
                 </div>
                 <div>
-                  <div class="price-line">
-                    <span class="price-now">${formatWholeTL(deal.price)}</span>
-                    <span class="price-old">${formatWholeTL(deal.oldPrice)}</span>
-                  </div>
+                  <div class="price-line"><span class="price-now">${formatWholeTL(deal.price)}</span><span class="price-old">${formatWholeTL(deal.oldPrice)}</span></div>
                   <div class="prepay-line">Ön ödeme: ${formatTL(prepay)}</div>
                   <div class="deal-actions">
-                    <div class="qty-box">
-                      <button class="qty-btn" type="button" data-qty-minus="${deal.id}">−</button>
-                      <span class="qty-val">${qty}</span>
-                      <button class="qty-btn" type="button" data-qty-plus="${deal.id}">+</button>
-                    </div>
-                    <button class="lock-btn" type="button" data-lock="${deal.id}" ${(deal.stock < 1 || isExpired) ? "disabled" : ""}>
-                      ${isExpired ? "Bitti" : "Rezerve Et"}
-                    </button>
+                    <div class="qty-box"><button class="qty-btn" type="button" data-qty-minus="${deal.id}">−</button><span class="qty-val">${qty}</span><button class="qty-btn" type="button" data-qty-plus="${deal.id}">+</button></div>
+                    <button class="lock-btn" type="button" data-lock="${deal.id}" ${(deal.stock < 1 || isExpired) ? "disabled" : ""}>${isExpired ? "Bitti" : "Rezerve Et"}</button>
                   </div>
                 </div>
               </div>
@@ -700,10 +664,7 @@
         container.innerHTML = `
           ${resCardHtml}
           <div class="section-head">
-            <div>
-              <div class="section-title">Yakındaki Fırsatlar</div>
-              <div class="section-sub">${state.userLoc ? "Canlı konumuna göre" : "Bağcılar Meydan"} · Tek seferde maks. 3 adet</div>
-            </div>
+            <div><div class="section-title">Yakındaki Fırsatlar</div><div class="section-sub">${state.userLoc ? "Canlı konumuna göre" : "Bağcılar Meydan"} · Tek seferde maks. 3 adet</div></div>
             <button class="fav-toggle ${state.onlyFav ? "active" : ""}" id="onlyFavBtn" type="button">♥ Favoriler</button>
           </div>
           <div class="chips">${chipsHtml}</div>
@@ -711,82 +672,58 @@
           ${dealsHtml}
         `;
 
-        const locateBtn = container.querySelector("#locateMeBtn");
-        if (locateBtn) locateBtn.onclick = () => requestUserLocation(true);
-
-        const mapToggle = container.querySelector("#toggleMapSizeBtn");
-        if (mapToggle) {
-          mapToggle.onclick = () => {
-            state.mapExpanded = !state.mapExpanded;
-            const el = document.getElementById("dealMap");
-            if (el) el.classList.toggle("expanded", state.mapExpanded);
-            mapToggle.textContent = state.mapExpanded ? "Küçült" : "Büyüt";
-            setTimeout(() => { if (leafletMap) leafletMap.invalidateSize(); }, 220);
-          };
-        }
-
-        container.querySelectorAll("[data-cat]").forEach(btn => { btn.onclick = () => { state.category = btn.dataset.cat; render(); }; });
-        const favToggle = container.querySelector("#onlyFavBtn");
-        if (favToggle) favToggle.onclick = () => { state.onlyFav = !state.onlyFav; render(); };
-        container.querySelectorAll("[data-fav]").forEach(btn => {
-          btn.onclick = () => {
-            const id = btn.dataset.fav;
+        container.querySelector("#locateMeBtn").onclick = () => requestUserLocation(true);
+        container.querySelector("#toggleMapSizeBtn").onclick = () => {
+          state.mapExpanded = !state.mapExpanded;
+          const el = document.getElementById("dealMap");
+          if (el) el.classList.toggle("expanded", state.mapExpanded);
+          container.querySelector("#toggleMapSizeBtn").textContent = state.mapExpanded ? "Küçült" : "Büyüt";
+          setTimeout(() => { if (leafletMap) leafletMap.invalidateSize(); }, 220);
+        };
+        container.querySelectorAll("[data-cat]").forEach(b => { b.onclick = () => { state.category = b.dataset.cat; render(); }; });
+        container.querySelector("#onlyFavBtn").onclick = () => { state.onlyFav = !state.onlyFav; render(); };
+        container.querySelectorAll("[data-fav]").forEach(b => {
+          b.onclick = () => {
+            const id = b.dataset.fav;
             state.favorites = state.favorites.includes(id) ? state.favorites.filter(x => x !== id) : [...state.favorites, id];
             writeStore("indirva_favs", state.favorites);
             render();
           };
         });
-        container.querySelectorAll("[data-qty-minus]").forEach(btn => {
-          btn.onclick = () => { state.quantities[btn.dataset.qtyMinus] = Math.max(1, (state.quantities[btn.dataset.qtyMinus] || 1) - 1); render(); };
-        });
-        container.querySelectorAll("[data-qty-plus]").forEach(btn => {
-          btn.onclick = () => {
-            const id = btn.dataset.qtyPlus;
-            const deal = state.deals.find(d => d.id === id);
-            const maxAllowed = Math.min(3, Math.max(1, deal ? deal.stock : 3));
-            state.quantities[id] = Math.min(maxAllowed, (state.quantities[id] || 1) + 1);
+        container.querySelectorAll("[data-qty-minus]").forEach(b => { b.onclick = () => { state.quantities[b.dataset.qtyMinus] = Math.max(1, (state.quantities[b.dataset.qtyMinus] || 1) - 1); render(); }; });
+        container.querySelectorAll("[data-qty-plus]").forEach(b => {
+          b.onclick = () => {
+            const id = b.dataset.qtyPlus, deal = state.deals.find(d => d.id === id);
+            state.quantities[id] = Math.min(Math.min(3, Math.max(1, deal ? deal.stock : 3)), (state.quantities[id] || 1) + 1);
             render();
           };
         });
-        container.querySelectorAll("[data-lock]").forEach(btn => { btn.onclick = () => openPayModal(btn.dataset.lock); });
-        container.querySelectorAll("[data-open-maps]").forEach(btn => { btn.onclick = () => openMapsModal(btn.dataset.openMaps); });
-        container.querySelectorAll("[data-cancel-res]").forEach(btn => { btn.onclick = () => customerCancel(btn.dataset.cancelRes); });
+        container.querySelectorAll("[data-lock]").forEach(b => { b.onclick = () => openPayModal(b.dataset.lock); });
+        container.querySelectorAll("[data-open-maps]").forEach(b => { b.onclick = () => openMapsModal(b.dataset.openMaps); });
+        container.querySelectorAll("[data-cancel-res]").forEach(b => { b.onclick = () => customerCancel(b.dataset.cancelRes); });
+        container.querySelectorAll("[data-pick]").forEach(b => { b.onclick = () => { state.selectedRes = b.dataset.pick; render(); }; });
 
         syncDealMap(filtered);
       }
 
       function renderMerchant(container) {
-        const stores = ["Tümü", ...Object.keys(STORE_AUTH)];
-        const selectedStore = state.merchantStore;
-        const requiresAuth = selectedStore !== "Tümü" && !state.loggedInStores[selectedStore];
+        const own = Object.keys(state.loggedInStores)[0];
+        const selectedStore = own || state.merchantStore;
+        const requiresAuth = !own;
 
-        const storeChips = stores.map(st => `
-          <button class="chip ${selectedStore === st ? "active" : ""}" type="button" data-mstore="${st}">${st === "Tümü" ? "Tümü (Bağcılar)" : st}</button>
-        `).join("");
+        const authCardHtml = own
+          ? `<div class="res-meta"><span>Giriş: <strong>${own}</strong></span><button class="btn" style="padding:5px 10px;font-size:11px;" id="logoutStoreBtn" type="button">Çıkış</button></div>`
+          : `
+            <div class="card" style="background:var(--surface-soft);margin-top:10px;margin-bottom:0;">
+              <div style="font-weight:800;margin-bottom:6px;">${selectedStore} Kasa Girişi</div>
+              <input class="input" id="storeIdInput" type="email" autocapitalize="off" placeholder="E-posta" style="margin-bottom:8px;" />
+              <input class="input" id="storePassInput" type="password" placeholder="Şifre" style="margin-bottom:8px;" />
+              <button class="btn btn-dark" id="storeLoginBtn" type="button" style="width:100%;">Panele Giriş Yap</button>
+              ${state.loginError ? `<div class="verify-banner err">${state.loginError}</div>` : ""}
+            </div>
+          `;
 
-        let authCardHtml = "";
-        if (selectedStore !== "Tümü") {
-          if (state.loggedInStores[selectedStore]) {
-            authCardHtml = `
-              <div class="res-meta">
-                <span>Giriş: <strong>${STORE_AUTH[selectedStore].id}</strong></span>
-                <button class="btn" style="padding:5px 10px;font-size:11px;" id="logoutStoreBtn" type="button">Çıkış</button>
-              </div>
-            `;
-          } else {
-            authCardHtml = `
-              <div class="card" style="background:var(--surface-soft);margin-top:10px;margin-bottom:0;">
-                <div style="font-weight:800;margin-bottom:6px;">${selectedStore} Kasa Girişi</div>
-                <input class="input" id="storeIdInput" type="email" autocapitalize="off" placeholder="E-posta" style="margin-bottom:8px;" />
-                <input class="input" id="storePassInput" type="password" placeholder="Şifre" style="margin-bottom:8px;" />
-                <button class="btn btn-dark" id="storeLoginBtn" type="button" style="width:100%;">Panele Giriş Yap</button>
-                ${state.loginError ? `<div class="verify-banner err">${state.loginError}</div>` : ""}
-              </div>
-            `;
-          }
-        }
-
-        const list = state.reservations.filter(r => selectedStore === "Tümü" || r.store === selectedStore);
+        const list = state.reservations.filter(r => r.store === selectedStore);
         const openList = list.filter(r => r.status === "active" || r.status === "verified");
         const activePrepay = openList.reduce((s, r) => s + r.prepay, 0);
         const activeRemaining = openList.reduce((s, r) => s + r.remaining, 0);
@@ -795,103 +732,93 @@
         const netPayout = Math.round((stats.grossRevenue - commission) * 100) / 100;
 
         const verifyBannerHtml = state.verifyFeedback ? `<div class="verify-banner ${state.verifyFeedback.ok ? "" : "err"}">${state.verifyFeedback.text}</div>` : "";
+        const cancelNoticeHtml = state.lastCancelNotice ? `<div class="verify-banner err" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>${state.lastCancelNotice}</span><button type="button" class="close-btn" id="dismissCancelNoticeBtn" style="width:24px;height:24px;">✕</button></div>` : "";
 
-        const shown = list.filter(r => openList.includes(r) !== !!state.showPast);
+        const shown = list.filter(r => (openList.includes(r) !== !!state.showPast));
         const resCardsHtml = shown.length ? shown.map(r => {
-          const mins = String(Math.floor(r.remainingSec / 60)).padStart(2, "0");
-          const secs = String(r.remainingSec % 60).padStart(2, "0");
-          const isOpen = r.status === "active" || r.status === "verified";
-          const isVerified = r.status === "verified";
-          let badge = `<span class="status-badge status-active">${mins}:${secs}</span>`;
-          if (r.status === "verified") badge = `<span class="status-badge status-verified">Kod Onaylı</span>`;
-          if (r.status === "delivered") badge = `<span class="status-badge status-done">Teslim Edildi</span>`;
-          if (r.status === "cancelled") badge = `<span class="status-badge status-noshow">İptal · İade</span>`;
-          if (r.status === "latecancel") badge = `<span class="status-badge status-noshow">Geç İptal</span>`;
-          if (r.status === "noshow") badge = `<span class="status-badge status-noshow">Gelmedi</span>`;
-
+          const isOpen = r.status === "active" || r.status === "verified", isVerified = r.status === "verified";
+          const badgeMap = {
+            active: `<span class="status-badge status-active">${formatMS(r.remainingSec)}</span>`,
+            verified: `<span class="status-badge status-verified">Kod Onaylı</span>`,
+            delivered: `<span class="status-badge status-done">Teslim Edildi</span>`,
+            cancelled: `<span class="status-badge status-noshow">İptal · İade</span>`,
+            latecancel: `<span class="status-badge status-noshow">Geç İptal</span>`,
+            noshow: `<span class="status-badge status-noshow">Gelmedi</span>`
+          };
           return `
             <div class="card">
-              <div class="res-meta" style="margin-top:0;">
-                <span><strong>${r.store}</strong> · Kod: <strong>${r.code}</strong></span>
-                ${badge}
-              </div>
+              <div class="res-meta" style="margin-top:0;"><span><strong>${r.store}</strong> · Kod: <strong>${r.code}</strong></span>${badgeMap[r.status] || ""}</div>
               <div class="deal-title" style="margin-top:4px;">${r.qty}× ${r.title}</div>
-              <div class="res-breakdown">
-                Ön Ödeme: <strong style="color:var(--emerald);">${formatTL(r.prepay)}</strong> · Kasada Kalan: <strong>${formatTL(r.remaining)}</strong>
-              </div>
-              ${isOpen ? `
-                <div class="btn-row">
-                  <button class="btn btn-emerald" type="button" data-deliver="${r.id}" ${isVerified ? "" : "disabled"}>
-                    ${isVerified ? "Teslim Edildi" : "Kod Bekleniyor"}
-                  </button>
-                  <button class="btn btn-rose-soft" type="button" data-noshow="${r.id}">Gelmedi</button>
-                </div>
-              ` : ""}
+              <div class="res-breakdown">Ön Ödeme: <strong style="color:var(--emerald);">${formatTL(r.prepay)}</strong> · Kasada Kalan: <strong>${formatTL(r.remaining)}</strong></div>
+              ${isOpen ? `<div class="btn-row"><button class="btn btn-emerald" type="button" data-deliver="${r.id}" ${isVerified ? "" : "disabled"}>${isVerified ? "Teslim Edildi" : "Kod Bekleniyor"}</button><button class="btn btn-rose-soft" type="button" data-noshow="${r.id}">Gelmedi</button></div>` : ""}
             </div>
           `;
         }).join("") : `<div class="card"><div class="empty">Henüz rezervasyon yok.</div></div>`;
 
-        const stockDeals = state.deals.filter(d => selectedStore === "Tümü" || d.store === selectedStore);
+        const stockDeals = state.deals.filter(d => d.store === selectedStore);
         const stockHtml = stockDeals.map(d => {
           const st = state.statsByStore[d.store] || EMPTY_STATS;
           return `
             <div class="stock-item">
-              <div class="stock-left">
-                <img class="stock-thumb" src="${d.img}" alt="${d.title}" />
-                <div>
-                  <div style="font-weight:800;font-size:13px;">${d.title}</div>
-                  <div style="font-size:11px;color:var(--muted);">${d.store} · ${formatWholeTL(d.price)} · Stok: <strong>${d.stock}</strong> · Satış: <strong>${st.soldQty}</strong></div>
-                </div>
-              </div>
-              <div class="qty-box">
-                <button class="qty-btn" type="button" data-sminus="${d.id}">−</button>
-                <span class="qty-val">${d.stock}</span>
-                <button class="qty-btn" type="button" data-splus="${d.id}">+</button>
+              <div class="stock-left"><img class="stock-thumb" src="${d.img}" alt="${d.title}" /><div><div style="font-weight:800;font-size:13px;">${d.title}</div><div style="font-size:11px;color:var(--muted);">${d.store} · ${formatWholeTL(d.price)} · Stok: <strong>${d.stock}</strong> · Satış: <strong>${st.soldQty}</strong></div></div></div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <div class="qty-box"><button class="qty-btn" type="button" data-sminus="${d.id}">−</button><span class="qty-val">${d.stock}</span><button class="qty-btn" type="button" data-splus="${d.id}">+</button></div>
+                <button type="button" class="btn" style="padding:6px 8px;font-size:11px;" data-extend="${d.id}">+1 saat</button>
               </div>
             </div>
           `;
         }).join("");
 
+        const dealFormHtml = own ? (() => {
+          const mine = state.deals.filter(d => d.store === own);
+          const f = state.draft;
+          return `
+            <div class="verify-banner" style="margin-top:12px;">
+              <div class="section-title">${f.id ? "Ürünü Düzenle" : "Yeni Ürün Ekle"}</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;">${mine.map(d => `<button type="button" class="btn" data-edit="${d.id}">✎ ${d.title}</button>`).join("")}</div>
+              <input class="input" style="margin-bottom:8px;" data-f="title" type="text" placeholder="Ürün adı" value="${f.title || ""}" />
+              <input class="input" style="margin-bottom:8px;" data-f="price" type="number" placeholder="İndirimli fiyat (TL)" value="${f.price || ""}" />
+              <input class="input" style="margin-bottom:8px;" data-f="old" type="number" placeholder="Normal fiyat (TL)" value="${f.old || ""}" />
+              <input class="input" style="margin-bottom:8px;" data-f="stock" type="number" placeholder="Stok adedi" value="${f.stock ?? ""}" />
+              <select class="input" data-f="category" style="margin-bottom:8px;">${["Kahve", "Tatlı", "Fırın", "Sandviç"].map(c => `<option ${f.category === c ? "selected" : ""}>${c}</option>`).join("")}</select>
+              <div class="btn-row" style="margin-top:0;">
+                <button type="button" class="btn btn-dark" id="saveDeal">${f.id ? "Kaydet" : "Ekle"}</button>
+                ${f.id ? `<button type="button" class="btn" id="newDeal">Vazgeç</button>` : ""}
+              </div>
+            </div>
+          `;
+        })() : "";
+
         container.innerHTML = `
           <div class="card">
             <div class="res-strip">
-              <div>
-                <div class="section-sub" style="margin:0;">Aktif Kasa Özeti</div>
-                <div style="font-size:16px;font-weight:900;">${selectedStore === "Tümü" ? "Bağcılar Meydan Şubeleri" : selectedStore}</div>
-              </div>
+              <div><div class="section-sub" style="margin:0;">Aktif Kasa Özeti</div><div style="font-size:16px;font-weight:900;">${selectedStore}</div></div>
               <span class="credit-pill">● Canlı Kasa</span>
             </div>
-            <div class="chips" style="margin-top:10px;margin-bottom:0;">${storeChips}</div>
             ${authCardHtml}
           </div>
-
           ${requiresAuth ? "" : `
             <div class="kpi-grid">
               <div class="kpi-box"><div class="kpi-label">Satış Adeti</div><div class="kpi-val">${stats.soldQty}</div></div>
               <div class="kpi-box"><div class="kpi-label">Toplam Ciro</div><div class="kpi-val" style="color:var(--emerald);">${formatTL(stats.grossRevenue)}</div></div>
-              <div class="kpi-box"><div class="kpi-label">Uygulamadan (ön ödeme)</div><div class="kpi-val">${formatTL(stats.collectedPrepay)}</div></div>
+              <div class="kpi-box"><div class="kpi-label">Uygulamadan</div><div class="kpi-val">${formatTL(stats.collectedPrepay)}</div></div>
               <div class="kpi-box"><div class="kpi-label">Kasadan alınan</div><div class="kpi-val">${formatTL(stats.collectedBalance)}</div></div>
               <div class="kpi-box"><div class="kpi-label">Net Hakediş</div><div class="kpi-val">${formatTL(netPayout)}</div></div>
             </div>
-
             <div class="kpi-grid">
               <div class="kpi-box"><div class="kpi-label">Aktif Rezervasyon</div><div class="kpi-val">${openList.length}</div></div>
               <div class="kpi-box"><div class="kpi-label">Bekleyen Ön Ödeme</div><div class="kpi-val">${formatTL(activePrepay)}</div></div>
               <div class="kpi-box"><div class="kpi-label">Komisyon (%10)</div><div class="kpi-val">${formatTL(commission)}</div></div>
             </div>
-
             <div class="card">
-              <div class="res-meta" style="margin-top:0;margin-bottom:8px;">
-                <strong style="color:var(--text);">Hızlı Kod Doğrulama</strong>
-                <span>Kasada Kalan: <strong style="color:var(--text);">${formatTL(activeRemaining)}</strong></span>
-              </div>
+              <div class="res-meta" style="margin-top:0;margin-bottom:8px;"><strong style="color:var(--text);">Hızlı Kod Doğrulama</strong><span>Kasada Kalan: <strong style="color:var(--text);">${formatTL(activeRemaining)}</strong></span></div>
               <div class="verify-row">
                 <input class="input" id="codeInput" type="text" placeholder="ÖRN: IN-577" value="${state.verifiedCodeInput}" />
                 <button class="btn btn-dark" id="verifyCodeBtn" type="button">Doğrula</button>
               </div>
               ${verifyBannerHtml}
+              ${cancelNoticeHtml}
             </div>
-
             <div class="section-head">
               <div>
                 <div class="section-title">Gelen Rezervasyonlar</div>
@@ -900,110 +827,101 @@
               </div>
             </div>
             ${resCardsHtml}
-
-            <div class="section-head" style="margin-top:14px;">
-              <div>
-                <div class="section-title">Hızlı Stok Kontrolü</div>
-                <div class="section-sub">Gelmedi adedi: ${stats.noshowCount} · Değişiklikler anında yansır</div>
-              </div>
-              <button class="btn" style="padding:6px 10px;font-size:11px;" id="resetStatsBtn" type="button">Ciroyu Sıfırla</button>
-            </div>
+            <div class="section-head" style="margin-top:14px;"><div><div class="section-title">Hızlı Stok Kontrolü</div><div class="section-sub">Gelmedi adedi: ${stats.noshowCount}</div></div></div>
             <div class="card">${stockHtml}</div>
+            ${dealFormHtml}
           `}
         `;
 
-        container.querySelectorAll("[data-mstore]").forEach(btn => {
-          btn.onclick = () => { state.merchantStore = btn.dataset.mstore; state.loginError = ""; render(); };
-        });
+        const dismissBtn = container.querySelector("#dismissCancelNoticeBtn");
+        if (dismissBtn) dismissBtn.onclick = () => { state.lastCancelNotice = null; render(); };
 
         const loginBtn = container.querySelector("#storeLoginBtn");
         if (loginBtn) {
-          loginBtn.onclick = () => {
-            const idVal = (container.querySelector("#storeIdInput").value || "").trim().toLowerCase();
-            const passVal = (container.querySelector("#storePassInput").value || "").trim();
-            const creds = STORE_AUTH[selectedStore];
-            if (creds && idVal === creds.id && passVal === creds.pass) {
-              state.loggedInStores[selectedStore] = true;
-              writeStore("indirva_auth_v1", state.loggedInStores);
-              state.loginError = "";
-              addEvent(`Kasa girişi: ${selectedStore}`);
-              showToast(`${selectedStore} paneli açıldı`);
-              render();
-            } else {
-              state.loginError = "ID veya şifre hatalı.";
-              render();
-            }
-          };
+          loginBtn.onclick = () => act(async () => {
+            const { error } = await esnaf.auth.signInWithPassword({
+              email: container.querySelector("#storeIdInput").value.trim().toLowerCase(),
+              password: container.querySelector("#storePassInput").value
+            });
+            state.loginError = error ? "E-posta veya şifre hatalı." : "";
+          });
         }
+        const outBtn = container.querySelector("#logoutStoreBtn");
+        if (outBtn) outBtn.onclick = () => act(async () => { await esnaf.auth.signOut(); });
 
-        const logoutBtn = container.querySelector("#logoutStoreBtn");
-        if (logoutBtn) {
-          logoutBtn.onclick = () => {
-            delete state.loggedInStores[selectedStore];
-            writeStore("indirva_auth_v1", state.loggedInStores);
-            render();
-          };
-        }
+        container.querySelectorAll("[data-past]").forEach(b => { b.onclick = () => { state.showPast = b.dataset.past === "1"; render(); }; });
 
-        const codeInput = container.querySelector("#codeInput");
+        const sendAction = (code, status) => act(async () => {
+          const { error } = await esnaf.rpc("store_action", { p_code: code, p_status: status });
+          state.verifyFeedback = error ? { ok: false, text: `${code || "Boş kod"}: ${trError(error)}` } : { ok: true, text: `${code}: ${status === "verified" ? "doğrulandı" : "teslim edildi"}` };
+          if (!error) state.verifiedCodeInput = "";
+        });
+
         const verifyBtn = container.querySelector("#verifyCodeBtn");
-        if (verifyBtn && codeInput) {
-          verifyBtn.onclick = () => {
-            const code = codeInput.value.trim().toUpperCase();
-            state.verifiedCodeInput = code;
-            const found = state.reservations.find(r => r.code.toUpperCase() === code && (r.status === "active" || r.status === "verified") && (selectedStore === "Tümü" || r.store === selectedStore));
-            if (!found) {
-              state.verifyFeedback = { ok: false, text: `Kod bulunamadı: ${code || "boş"}` };
-            } else {
-              found.status = "verified";
-              state.verifyFeedback = { ok: true, text: `Doğrulandı: ${found.code} · ${found.store} (${found.qty}× ${found.title}) — Aşağıdaki karttan teslimi tamamla.` };
-              addEvent(`Kod doğrulandı: ${found.code}`);
-              showToast(`Kod doğrulandı: ${found.code}`);
+        if (verifyBtn) verifyBtn.onclick = () => sendAction(container.querySelector("#codeInput").value.trim().toUpperCase(), "verified");
+
+        container.querySelectorAll("[data-deliver]").forEach(b => {
+          b.onclick = () => { const res = state.reservations.find(x => x.id === b.dataset.deliver); if (res) sendAction(res.code, "delivered"); };
+        });
+        container.querySelectorAll("[data-noshow]").forEach(b => { b.onclick = () => cancelReservation(b.dataset.noshow); });
+
+        [["[data-sminus]", -1], ["[data-splus]", 1]].forEach(([sel, step]) => {
+          container.querySelectorAll(sel).forEach(b => {
+            b.onclick = () => act(async () => {
+              const id = b.dataset.sminus || b.dataset.splus;
+              const deal = state.deals.find(x => x.id === id);
+              const { data, error } = await esnaf.from("deals").update({ stock: Math.max(0, deal.stock + step) }).eq("id", deal.id).select();
+              if (!fail(error) && !data.length) showToast("Bu dükkân için giriş yapmalısın");
+            });
+          });
+        });
+
+        container.querySelectorAll("[data-extend]").forEach(b => {
+          b.onclick = () => act(async () => {
+            const deal = state.deals.find(x => x.id === b.dataset.extend);
+            const ends_at = new Date(Date.now() + (deal.dealSec + 3600) * 1000).toISOString();
+            const { data, error } = await esnaf.from("deals").update({ ends_at }).eq("id", deal.id).select();
+            if (!fail(error)) showToast(data.length ? "Kampanya 1 saat uzatıldı" : "Bu dükkân için giriş yapmalısın");
+          });
+        });
+
+        container.querySelectorAll("[data-f]").forEach(el => {
+          el.oninput = () => { state.draft[el.dataset.f] = el.value.replace(/[<>"]/g, ""); };
+        });
+        container.querySelectorAll("[data-edit]").forEach(b => {
+          b.onclick = () => {
+            const d = state.deals.find(x => x.id === b.dataset.edit);
+            state.draft = { id: d.id, title: d.title, price: d.price, old: d.oldPrice, stock: d.stock, category: d.category };
+            render();
+          };
+        });
+        const newDealBtn = container.querySelector("#newDeal");
+        if (newDealBtn) newDealBtn.onclick = () => { state.draft = {}; render(); };
+        const saveDealBtn = container.querySelector("#saveDeal");
+        if (saveDealBtn) {
+          saveDealBtn.onclick = () => {
+            const f = state.draft;
+            const title = String(f.title || "").trim(), price = Number(f.price), old = Number(f.old), stock = Number(f.stock);
+            if (title.length < 3 || !(price > 0) || !(old > price) || f.stock === undefined || f.stock === "" || !Number.isInteger(stock) || stock < 0) {
+              return showToast("Ad, fiyatlar ve stok kontrol et (normal fiyat daha yüksek olmalı)");
             }
-            render();
-          };
-        }
-
-        container.querySelectorAll("[data-deliver]").forEach(btn => {
-          btn.onclick = () => {
-            const res = state.reservations.find(r => r.id === btn.dataset.deliver);
-            if (!res || res.status !== "verified") return;
-            res.status = "delivered";
-            const st = state.statsByStore[res.store] || Object.assign({}, EMPTY_STATS);
-            st.soldQty += res.qty;
-            st.grossRevenue = Math.round((st.grossRevenue + res.prepay + res.remaining) * 100) / 100;
-            st.collectedPrepay = Math.round((st.collectedPrepay + res.prepay) * 100) / 100;
-            st.collectedBalance = Math.round((st.collectedBalance + res.remaining) * 100) / 100;
-            state.statsByStore[res.store] = st;
-            writeStore("indirva_stats_v1", state.statsByStore);
-            state.verifyFeedback = null;
-            addEvent(`Teslim edildi: ${res.code} (${res.store})`);
-            showToast(`Teslim edildi: ${res.code}`);
-            render();
-          };
-        });
-
-        container.querySelectorAll("[data-noshow]").forEach(btn => { btn.onclick = () => cancelReservation(btn.dataset.noshow, "Gelmedi"); });
-        container.querySelectorAll("[data-sminus]").forEach(btn => {
-          btn.onclick = () => { const d = state.deals.find(x => x.id === btn.dataset.sminus); if (d && d.stock > 0) { d.stock -= 1; render(); } };
-        });
-        container.querySelectorAll("[data-splus]").forEach(btn => {
-          btn.onclick = () => { const d = state.deals.find(x => x.id === btn.dataset.splus); if (d) { d.stock += 1; render(); } };
-        });
-
-        const resetBtn = container.querySelector("#resetStatsBtn");
-        if (resetBtn) {
-          resetBtn.onclick = () => {
-            const keys = selectedStore === "Tümü" ? Object.keys(STORE_AUTH) : [selectedStore];
-            keys.forEach(k => { state.statsByStore[k] = Object.assign({}, EMPTY_STATS); });
-            writeStore("indirva_stats_v1", state.statsByStore);
-            addEvent(`Ciro sıfırlandı: ${selectedStore}`);
-            showToast("Günlük özet sıfırlandı");
-            render();
+            act(async () => {
+              const row = { title, price, old_price: old, stock, category: f.category || "Kahve" };
+              const res = f.id
+                ? await esnaf.from("deals").update(row).eq("id", f.id).select()
+                : await esnaf.from("deals").insert({ ...row, store_id: dealStoreId(own), ends_at: new Date(Date.now() + 30 * 864e5).toISOString() }).select();
+              if (!fail(res.error)) { state.draft = {}; showToast("Ürün kaydedildi"); }
+            });
           };
         }
       }
 
+      function dealStoreId(storeName) {
+        const found = state.deals.find(d => d.store === storeName && d.storeId);
+        return found ? found.storeId : storeName.toLowerCase().replace(/\s+/g, "");
+      }
+
+      // ---- Modallar ----
       function openPayModal(dealId) {
         const deal = state.deals.find(d => d.id === dealId);
         if (!deal || deal.stock < 1 || deal.dealSec <= 0) return;
@@ -1017,28 +935,14 @@
         const deal = state.deals.find(d => d.id === state.pendingPayDealId);
         if (!deal) return;
         const qty = Math.min(state.quantities[deal.id] || 1, deal.stock);
-        const total = deal.price * qty;
-        const prepay = calcPrepay(total);
-        const remaining = Math.round((total - prepay) * 100) / 100;
-
-        const cardsHtml = state.cards.map(c => `
-          <div class="card-option ${state.selectedCardId === c.id ? "selected" : ""}" data-select-card="${c.id}">
-            <span>${c.label} •••• ${c.last4}</span>
-            <span style="color:var(--muted);font-size:12px;">${c.exp}</span>
-          </div>
-        `).join("");
-
+        const total = deal.price * qty, prepay = calcPrepay(total), remaining = Math.round((total - prepay) * 100) / 100;
+        const cardsHtml = state.cards.map(c => `<div class="card-option ${state.selectedCardId === c.id ? "selected" : ""}" data-select-card="${c.id}"><span>${c.label} •••• ${c.last4}</span><span style="color:var(--muted);font-size:12px;">${c.exp}</span></div>`).join("");
         const addCardHtml = state.showAddCardForm ? `
           <div class="card" style="background:var(--surface-soft);margin-top:8px;">
             <div class="section-sub">Demo: ödeme simüle edilir, gerçek kart bilgisi girme.</div>
-            <input class="input" id="newCardNo" type="text" inputmode="numeric" maxlength="19" placeholder="Kart Numarası (ör. 5412 3456 7890 1234)" />
-            <div class="grid-2">
-              <input class="input" id="newCardExp" type="text" maxlength="5" placeholder="AA/YY" />
-              <input class="input" id="newCardLabel" type="text" placeholder="Kart Adı (ör. Mastercard)" />
-            </div>
-            <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-top:8px;font-weight:600;">
-              <input type="checkbox" id="saveCardChk" checked /> Hızlı ödeme için kaydet
-            </label>
+            <input class="input" id="newCardNo" type="text" inputmode="numeric" maxlength="19" placeholder="Kart Numarası" />
+            <div class="grid-2"><input class="input" id="newCardExp" type="text" maxlength="5" placeholder="AA/YY" /><input class="input" id="newCardLabel" type="text" placeholder="Kart Adı" /></div>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-top:8px;font-weight:600;"><input type="checkbox" id="saveCardChk" checked /> Hızlı ödeme için kaydet</label>
             <button class="btn btn-dark" id="saveCardBtn" type="button" style="width:100%;margin-top:8px;">Kartı Kaydet ve Seç</button>
           </div>
         ` : "";
@@ -1046,211 +950,159 @@
         document.getElementById("payBody").innerHTML = `
           <div class="card" style="background:var(--surface-soft);">
             <div style="font-weight:800;">${deal.store} · ${qty}× ${deal.title}</div>
-            <div class="res-breakdown">
-              Toplam: <strong>${formatTL(total)}</strong> · Ön ödeme: <strong style="color:var(--emerald);">${formatTL(prepay)}</strong><br/>
-              Mağazada kalan: <strong>${formatTL(remaining)}</strong>
-            </div>
+            <div class="res-breakdown">Toplam: <strong>${formatTL(total)}</strong> · Ön ödeme: <strong style="color:var(--emerald);">${formatTL(prepay)}</strong><br/>Mağazada kalan: <strong>${formatTL(remaining)}</strong></div>
           </div>
           <div style="font-size:12px;font-weight:800;margin-bottom:6px;">Kayıtlı Kartlar</div>
           ${cardsHtml}
           <button class="btn" id="toggleAddCardBtn" type="button" style="width:100%;margin-bottom:8px;">+ Yeni Kart Ekle</button>
           ${addCardHtml}
-          <div class="section-sub" style="margin-top:8px;">İlk 2 dakika içinde iptal edersen ön ödemenin tamamı iade edilir. Sonrasında iptal edersen veya gelmezsen iade edilmez.</div>
-          <button class="btn btn-emerald" id="confirmPayBtn" type="button" style="width:100%;margin-top:6px;">
-            Ön Ödemeyi Onayla (${formatTL(prepay)})
-          </button>
+          <div class="section-sub">Test sürümü: karttan para çekilmez. İlk 2 dakika içinde iptal edersen ön ödemenin tamamı iade edilir.</div>
+          <button class="btn btn-emerald" id="confirmPayBtn" type="button" style="width:100%;margin-top:8px;">Ön Ödemeyi Onayla (${formatTL(prepay)})</button>
         `;
 
         document.querySelectorAll("[data-select-card]").forEach(el => { el.onclick = () => { state.selectedCardId = el.dataset.selectCard; renderPayModal(); }; });
         document.getElementById("toggleAddCardBtn").onclick = () => { state.showAddCardForm = !state.showAddCardForm; renderPayModal(); };
-
         const saveBtn = document.getElementById("saveCardBtn");
         if (saveBtn) {
           saveBtn.onclick = () => {
             const digits = (document.getElementById("newCardNo").value || "").replace(/\D/g, "");
-            const exp = (document.getElementById("newCardExp").value || "").trim() || "12/29";
-            const label = (document.getElementById("newCardLabel").value || "").trim() || (digits.startsWith("4") ? "Visa" : "Mastercard");
-            const saveChk = document.getElementById("saveCardChk").checked;
-            if (digits.length < 4) { showToast("Geçerli bir kart numarası gir."); return; }
-            const card = { id: "c-" + Date.now(), label, last4: digits.slice(-4), exp };
+            if (digits.length < 4) return showToast("Geçerli bir kart numarası gir.");
+            const card = { id: "c-" + Date.now(), label: (document.getElementById("newCardLabel").value || "").trim() || "Kart", last4: digits.slice(-4), exp: (document.getElementById("newCardExp").value || "").trim() || "12/29" };
             state.selectedCardId = card.id;
-            if (saveChk) {
-              state.cards.unshift(card);
-              writeStore("indirva_cards", state.cards);
-            } else {
-              card.temp = true;
-              state.cards = [card, ...state.cards.filter(x => !x.temp)];
-            }
+            if (document.getElementById("saveCardChk").checked) { state.cards.unshift(card); writeStore("indirva_cards", state.cards); }
             state.showAddCardForm = false;
             renderPayModal();
-            showToast(`Kart seçildi: •••• ${card.last4}`);
           };
         }
-
-        document.getElementById("confirmPayBtn").onclick = () => {
-          deal.stock = Math.max(0, deal.stock - qty);
-          const code = "IN-" + Math.floor(100 + Math.random() * 899);
-          state.reservations.unshift({
-            id: "r-" + Date.now(), dealId: deal.id, store: deal.store, branch: deal.branch,
-            title: deal.title, qty, code, prepay, remaining, remainingSec: 600, status: "active", lat: deal.lat, lng: deal.lng
-          });
-          addEvent(`Rezervasyon oluşturuldu: ${code} (${deal.store})`);
+        document.getElementById("confirmPayBtn").onclick = () => act(async () => {
+          const { data: { session } } = await musteri.auth.getSession();
+          if (!session && fail((await musteri.auth.signInAnonymously()).error)) return;
+          const { data, error } = await musteri.rpc("reserve", { p_deal: deal.id, p_qty: qty });
+          if (fail(error)) return;
           document.getElementById("payBackdrop").classList.remove("open");
-          showToast(`Rezerve edildi · Kod: ${code}`);
-          render();
-        };
+          showToast(`Rezerve edildi · Kod: ${data.code}`);
+        });
       }
 
       function openMapsModal(resId) {
         const res = state.reservations.find(r => r.id === resId);
         if (!res) return;
-        const urls = getMapsUrls(res);
-        const ios = isIOS();
+        const google = `https://www.google.com/maps/dir/?api=1&destination=${res.lat},${res.lng}&travelmode=walking`;
+        const apple = `https://maps.apple.com/?daddr=${res.lat},${res.lng}&dirflg=w`;
         document.getElementById("mapsBody").innerHTML = `
-          <div class="card" style="background:var(--surface-soft);">
-            <div style="font-weight:800;">${res.store} · ${res.branch}</div>
-            <div class="section-sub">Kod: <strong>${res.code}</strong> · Yaya rotası hazır</div>
-          </div>
-          <a class="btn btn-dark" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px;" href="${ios ? urls.apple : urls.google}" target="_blank" rel="noopener">
-            ${ios ? "Apple Maps ile Yaya Rotası Aç" : "Google Maps ile Yaya Rotası Aç"}
-          </a>
-          <div class="btn-row">
-            <a class="btn" style="text-align:center;text-decoration:none;" href="${urls.apple}" target="_blank" rel="noopener">Apple Maps</a>
-            <a class="btn" style="text-align:center;text-decoration:none;" href="${urls.google}" target="_blank" rel="noopener">Google Maps</a>
-          </div>
+          <div class="card" style="background:var(--surface-soft);"><div style="font-weight:800;">${res.store} · ${res.branch}</div><div class="section-sub">Kod: <strong>${res.code}</strong> · Yaya rotası hazır</div></div>
+          <a class="btn btn-dark" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px;" href="${isIOS() ? apple : google}" target="_blank" rel="noopener">${isIOS() ? "Apple Maps ile Yaya Rotası Aç" : "Google Maps ile Yaya Rotası Aç"}</a>
+          <div class="btn-row"><a class="btn" style="text-align:center;text-decoration:none;" href="${apple}" target="_blank" rel="noopener">Apple Maps</a><a class="btn" style="text-align:center;text-decoration:none;" href="${google}" target="_blank" rel="noopener">Google Maps</a></div>
         `;
         document.getElementById("mapsBackdrop").classList.add("open");
       }
 
-      function customerCancel(resId) {
-        const res = state.reservations.find(r => r.id === resId);
-        if (!res || (res.status !== "active" && res.status !== "verified")) return;
-        const free = res.status === "active" && res.remainingSec > 600 - 120;
-        const msg = free
-          ? `Rezervasyon iptal edilsin mi? ${formatTL(res.prepay)} iade edilecek.`
-          : `İade süresi doldu. İptal edersen ${formatTL(res.prepay)} iade edilmez. Devam edilsin mi?`;
-        if (!window.confirm(msg)) return;
-        if (free && res.remainingSec <= 600 - 120) return customerCancel(resId);
-        cancelReservation(resId, free ? "İptal (iade edildi)" : "Geç iptal (iade yok)", free ? "cancelled" : "latecancel");
+      function renderSettingsModal() {
+        document.getElementById("settingsBody").innerHTML = `
+          <div class="setting-row">
+            <div><div class="setting-title">Sesli uyarı</div><div class="setting-sub">${state.soundEnabled ? "Yeni rezervasyon ve iptallerde zil çalar" : "Kapalı — sadece ekranda bildirim gösterilir"}</div></div>
+            <button type="button" class="toggle ${state.soundEnabled ? "on" : ""}" id="toggleSoundBtn" aria-label="Sesli uyarı"></button>
+          </div>
+          <button type="button" class="btn btn-dark" id="testSoundBtn" style="width:100%;" ${state.soundEnabled ? "" : "disabled"}>Sesi Dene</button>
+        `;
+        document.getElementById("toggleSoundBtn").onclick = () => {
+          state.soundEnabled = !state.soundEnabled;
+          writeStore("indirva_sound_enabled", state.soundEnabled);
+          if (state.soundEnabled) { beep(true); showToast("Sesli uyarı açıldı"); }
+          else showToast("Sesli uyarı kapatıldı");
+          renderSettingsModal();
+        };
+        document.getElementById("testSoundBtn").onclick = () => { beep(true); showToast("Test sesi çalındı"); };
       }
 
-      function cancelReservation(resId, reason, status = "noshow") {
-        const res = state.reservations.find(r => r.id === resId);
-        if (!res || (res.status !== "active" && res.status !== "verified")) return;
-        res.status = status;
-        const deal = state.deals.find(d => d.id === res.dealId);
-        if (deal) deal.stock += res.qty;
-        const st = state.statsByStore[res.store] || Object.assign({}, EMPTY_STATS);
-        if (status === "noshow") st.noshowCount += 1;
-        state.statsByStore[res.store] = st;
-        writeStore("indirva_stats_v1", state.statsByStore);
-        addEvent(`${reason}: ${res.code} (${res.store})`);
-        showToast(`${reason}: ${res.code}`);
-        render();
+      function customerCancel(id) {
+        const res = state.reservations.find(x => x.id === id);
+        if (!res || !window.confirm("İptal edilsin mi? İlk 2 dakikada iade edilir, sonrasında edilmez.")) return;
+        act(async () => {
+          const { data, error } = await musteri.rpc("cancel_reservation", { p_id: id });
+          if (!fail(error)) showToast(data === "cancelled" ? "İptal edildi · iade edilecek" : "Geç iptal · iade yok");
+        });
       }
 
-      document.getElementById("tabCustomer").onclick = () => { state.mode = "customer"; render(); };
-      document.getElementById("tabMerchant").onclick = () => { state.mode = "merchant"; render(); };
-      document.getElementById("eventsBtn").onclick = () => {
-        document.getElementById("eventsBody").innerHTML = state.events.map(e => `
-          <div class="stock-item"><span style="font-size:12px;font-weight:600;">${e.text}</span><span style="font-size:11px;color:var(--muted);">${e.time}</span></div>
-        `).join("");
-        document.getElementById("eventsBackdrop").classList.add("open");
-      };
-      document.getElementById("closePayBtn").onclick = () => document.getElementById("payBackdrop").classList.remove("open");
-      document.getElementById("closeMapsBtn").onclick = () => document.getElementById("mapsBackdrop").classList.remove("open");
-      document.getElementById("closeEventsBtn").onclick = () => document.getElementById("eventsBackdrop").classList.remove("open");
-      document.getElementById("closeSettingsBtn").onclick = () => document.getElementById("settingsBackdrop").classList.remove("open");
+      function cancelReservation(id) {
+        const res = state.reservations.find(x => x.id === id);
+        if (!res || res.remainingSec === 0 || state.mode !== "merchant") return void sync(true);
+        act(async () => fail((await esnaf.rpc("store_action", { p_code: res.code, p_status: "noshow" })).error));
+      }
 
-      setInterval(() => {
-        let dealExpiredNow = false;
-        state.deals.forEach(d => {
-          if (d.dealSec > 0) {
-            d.dealSec -= 1;
-            if (d.dealSec === 0) dealExpiredNow = true;
-          }
-          const strip = document.querySelector(`[data-deal-timer="${d.id}"]`);
-          if (strip) {
-            if (d.dealSec <= 0) {
-              strip.textContent = "Süre Doldu";
-              strip.classList.remove("urgent");
-            } else {
-              strip.textContent = `⚡ ${formatHMS(d.dealSec)}`;
-              strip.classList.toggle("urgent", d.dealSec <= 300);
-            }
-          }
+      function updateFreeCancelTexts() {
+        document.querySelectorAll("[data-free]").forEach(el => {
+          const r = state.reservations.find(x => x.id === el.dataset.free);
+          if (!r) return;
+          const left = r.status === "active" ? r.remainingSec - 480 : 0;
+          el.textContent = left > 0 ? `Ücretsiz iptal için ${formatMS(left)} kaldı. Sonrasında veya gelmezsen ön ödeme iade edilmez.` : "Ücretsiz iptal süresi doldu: iptal edersen ön ödeme iade edilmez.";
         });
+      }
 
-        state.reservations.forEach(r => {
-          if ((r.status === "active" || r.status === "verified") && r.remainingSec > 0) {
-            r.remainingSec -= 1;
-            const pill = document.querySelector(`[data-res-timer="${r.id}"]`);
-            if (pill) {
-              const mins = String(Math.floor(r.remainingSec / 60)).padStart(2, "0");
-              const secs = String(r.remainingSec % 60).padStart(2, "0");
-              pill.textContent = `${mins}:${secs}`;
-            }
-            if (r.remainingSec === 0) cancelReservation(r.id, "Gelmedi");
-          }
-        });
-
-        if (dealExpiredNow && state.mode === "customer") render();
-      }, 1000);
-
-      // ---- Sunucu bağlantısı ----
-      const URL_ = "https://aralpnbvuuhvyowlvrlz.supabase.co", KEY = "sb_publishable_dykmf0tSRm3pjfFLGhn4FA_p3oIMnsy";
-      const musteri = supabase.createClient(URL_, KEY, { auth: { storageKey: "indirva-musteri" } });
-      const esnaf = supabase.createClient(URL_, KEY, { auth: { storageKey: "indirva-esnaf" } });
-      const db = () => state.mode === "merchant" ? esnaf : musteri;
-      let signature = "", syncNo = 0, busy = false;
-      const known = {};
-      let historyOpen = false;
-      const baseRender = render, basePay = renderPayModal;
-      state.reservations = []; state.loggedInStores = {};
-
-      const trError = e => e.code === "P0001" ? e.message : "İşlem yapılamadı, tekrar dene.";
-      function fail(error) { if (error) showToast(trError(error)); return !!error; }
+      // ---- Sunucu Senkronizasyonu ----
+      async function act(job) {
+        if (busy) return;
+        busy = true;
+        try { await job(); await sync(true); }
+        catch (e) { showToast("Bağlantı hatası, tekrar dene"); }
+        finally { busy = false; }
+      }
 
       async function sync(force) {
         const no = ++syncNo, mode = state.mode, c = db();
         const { data: { session } } = await c.auth.getSession();
         if (session) await c.rpc("expire_reservations");
         const [d, s, r] = await Promise.all([
-          c.from("deals").select("*"), c.from("stores").select("*"),
+          c.from("deals").select("*"),
+          c.from("stores").select("*"),
           session ? c.from("reservations").select("*").order("created_at", { ascending: false }) : { data: [] }
         ]);
         if (no !== syncNo || mode !== state.mode) return;
         if (d.error || s.error || r.error) return showToast("Sunucuya ulaşılamadı");
-        const storeName = Object.fromEntries(s.data.map(x => [x.id, x.name]));
+
+        const storeMap = Object.fromEntries(s.data.map(x => [x.id, x]));
         state.deals = d.data.map(row => {
-          const name = storeName[row.store_id];
+          const st = storeMap[row.store_id] || {};
+          const name = st.name || STORE_NAMES[0];
           const base = DEALS_SEED.find(y => y.store === name) || DEALS_SEED[0];
-          return { ...base, id: row.id, storeId: row.store_id, store: name, title: row.title, category: row.category || base.category,
+          return {
+            ...base, id: row.id, storeId: row.store_id, store: name,
+            title: row.title, category: row.category || base.category,
             price: Number(row.price), oldPrice: Number(row.old_price), stock: row.stock,
-            dealSec: Math.max(0, Math.round((Date.parse(row.ends_at) - Date.now()) / 1000)) };
+            dealSec: Math.max(0, Math.round((Date.parse(row.ends_at) - Date.now()) / 1000))
+          };
         });
+
         const uid = session && session.user.id;
         if (mode === "merchant") {
           state.loggedInStores = {};
           s.data.forEach(x => { if (uid && x.owner === uid) state.loggedInStores[x.name] = true; });
         }
-        if (mode === "customer") r.data.forEach(x => {
-          const old = known[x.id];
-          const text = { verified: "Kodun onaylandı", delivered: "Siparişin teslim edildi ✓", noshow: "Rezervasyonun gelmedi olarak kapandı" }[x.status];
-          if (old && old !== x.status && text) showToast(`${text} · ${x.code}`);
-          known[x.id] = x.status;
-        });
+
+        if (mode === "customer") {
+          r.data.forEach(x => {
+            const old = knownCustomerStatus[x.id];
+            const text = { verified: "Kodun onaylandı", delivered: "Siparişin teslim edildi ✓", noshow: "Rezervasyonun gelmedi olarak kapandı" }[x.status];
+            if (old && old !== x.status && text) showToast(`${text} · ${x.code}`);
+            knownCustomerStatus[x.id] = x.status;
+          });
+        }
+
         state.reservations = r.data
           .map(x => {
-            const deal = state.deals.find(y => y.id === x.deal_id);
+            const deal = state.deals.find(y => y.id === x.deal_id) || DEALS_SEED[0];
             const prepay = Number(x.prepay);
-            return { id: x.id, dealId: deal.id, store: deal.store, branch: deal.branch, title: deal.title,
-              qty: x.qty, code: x.code, prepay, remaining: Math.round((Number(x.total || deal.price * x.qty) - prepay) * 100) / 100,
+            return {
+              id: x.id, dealId: deal.id, store: deal.store, branch: deal.branch, title: deal.title,
+              qty: x.qty, code: x.code, prepay,
+              remaining: Math.round((Number(x.total || deal.price * x.qty) - prepay) * 100) / 100,
               remainingSec: Math.max(0, Math.round((Date.parse(x.expires_at) - Date.now()) / 1000)),
-              status: x.status, lat: deal.lat, lng: deal.lng, mine: x.user_id === uid };
+              status: x.status, lat: deal.lat, lng: deal.lng, mine: x.user_id === uid
+            };
           })
-          .filter(x => mode === "merchant" ? state.loggedInStores[x.store] : x.mine);
-        Object.keys(STORE_AUTH).forEach(name => {
+          .filter(x => (mode === "merchant" ? state.loggedInStores[x.store] : x.mine));
+
+        STORE_NAMES.forEach(name => {
           const st = Object.assign({}, EMPTY_STATS);
           state.reservations.forEach(x => {
             if (x.store !== name) return;
@@ -1261,282 +1113,55 @@
           });
           state.statsByStore[name] = st;
         });
-        const next = JSON.stringify([mode, state.loggedInStores, state.deals.map(x => [x.id, x.stock, x.title, x.price, x.oldPrice]),
-          state.reservations.map(x => [x.id, x.status])]);
+
+        alertMerchantChanges();
+
+        const next = JSON.stringify([
+          mode, state.loggedInStores,
+          state.deals.map(x => [x.id, x.stock, x.title, x.price, x.oldPrice]),
+          state.reservations.map(x => [x.id, x.status])
+        ]);
         const typing = document.activeElement && document.activeElement.tagName === "INPUT";
-        alertNew();
         if (force || (next !== signature && !typing)) { signature = next; render(); }
       }
 
-      async function act(job) {
-        if (busy) return;
-        busy = true;
-        try { await job(); await sync(true); }
-        catch (e) { showToast("Bağlantı hatası, tekrar dene"); }
-        finally { busy = false; }
-      }
-
-      customerCancel = function (id) {
-        const res = state.reservations.find(x => x.id === id);
-        if (!res) return;
-        if (!window.confirm("İptal edilsin mi? İlk 2 dakikada iade edilir, sonrasında edilmez.")) return;
-        act(async () => {
-          const { data, error } = await musteri.rpc("cancel_reservation", { p_id: id });
-          if (!fail(error)) showToast(data === "cancelled" ? "İptal edildi · iade edilecek" : "Geç iptal · iade yok");
-        });
+      // ---- Olay Bağlantıları & Döngüler ----
+      document.getElementById("settingsBtn").onclick = () => { renderSettingsModal(); document.getElementById("settingsBackdrop").classList.add("open"); };
+      document.getElementById("eventsBtn").onclick = () => {
+        document.getElementById("eventsBody").innerHTML = state.events.map(e => `<div class="stock-item"><span style="font-size:12px;font-weight:600;">${e.text}</span><span style="font-size:11px;color:var(--muted);">${e.time}</span></div>`).join("");
+        document.getElementById("eventsBackdrop").classList.add("open");
       };
-
-      cancelReservation = function (id) {
-        const res = state.reservations.find(x => x.id === id);
-        if (!res) return;
-        if (res.remainingSec === 0 || state.mode !== "merchant") return void sync(true);
-        act(async () => fail((await esnaf.rpc("store_action", { p_code: res.code, p_status: "noshow" })).error));
-      };
-
-      renderPayModal = function () {
-        basePay();
-        const btn = document.getElementById("confirmPayBtn");
-        if (!btn) return;
-        btn.insertAdjacentHTML("beforebegin", `<div class="section-sub">Test sürümü: karttan para çekilmez.</div>`);
-        btn.onclick = () => act(async () => {
-          const deal = state.deals.find(x => x.id === state.pendingPayDealId);
-          const { data: { session } } = await musteri.auth.getSession();
-          if (!session && fail((await musteri.auth.signInAnonymously()).error)) return;
-          const { data, error } = await musteri.rpc("reserve", { p_deal: deal.id, p_qty: state.quantities[deal.id] || 1 });
-          if (fail(error)) return;
-          document.getElementById("payBackdrop").classList.remove("open");
-          showToast(`Rezerve edildi · Kod: ${data.code}`);
-        });
-      };
-
-      render = function () {
-        const own = Object.keys(state.loggedInStores)[0];
-        if (own) state.merchantStore = own;
-        else if (state.merchantStore === "Tümü") state.merchantStore = Object.keys(STORE_AUTH)[0];
-        const settingsBtn = document.getElementById("settingsBtn");
-        if (settingsBtn) settingsBtn.style.display = (state.mode === "merchant" && own) ? "inline-flex" : "none";
-        baseRender();
-        document.querySelectorAll("[data-pick]").forEach(b => { b.onclick = () => { state.selectedRes = b.dataset.pick; render(); }; });
-        document.querySelectorAll("[data-past]").forEach(b => { b.onclick = () => { state.showPast = b.dataset.past === "1"; render(); }; });
-        document.querySelectorAll("[data-splus]").forEach(b => {
-          b.parentElement.insertAdjacentHTML("afterend", `<button type="button" class="btn" data-extend="${b.dataset.splus}">+1 saat</button>`);
-        });
-        document.querySelectorAll("[data-extend]").forEach(b => { b.onclick = () => act(async () => {
-          const deal = state.deals.find(x => x.id === b.dataset.extend);
-          const ends_at = new Date(Date.now() + (deal.dealSec + 3600) * 1000).toISOString();
-          const { data, error } = await esnaf.from("deals").update({ ends_at }).eq("id", deal.id).select();
-          if (!fail(error)) showToast(data.length ? "Kampanya 1 saat uzatıldı" : "Bu dükkân için giriş yapmalısın");
-        }); });
-        freeText();
-        if (state.mode === "customer") {
-          const label = { delivered: "Teslim edildi ✓", cancelled: "İptal · iade", latecancel: "Geç iptal", noshow: "Gelmedi" };
-          const past = state.reservations.filter(x => label[x.status]).slice(0, 10);
-          const tab = document.getElementById("tabCustomer").parentElement;
-          let box = document.getElementById("historyBox");
-          if (box) box.remove();
-          if (past.length) tab.insertAdjacentHTML("afterend", `<details id="historyBox" class="verify-banner" style="margin-bottom:12px;" ${historyOpen ? "open" : ""}>
-            <summary>Siparişlerim (${past.length}) · Son: ${label[past[0].status]}</summary>
-            ${past.map(x => `<div style="margin-top:10px;"><strong>${x.store}</strong> · ${x.code}<br/>${x.qty}× ${x.title}<br/>${label[x.status]}</div>`).join("")}
-          </details>`);
-          box = document.getElementById("historyBox");
-          if (box) box.ontoggle = () => { historyOpen = box.open; };
-        } else {
-          const box = document.getElementById("historyBox");
-          if (box) box.remove();
-        }
-        document.querySelectorAll("[data-mstore]").forEach(x => {
-          if (x.dataset.mstore === "Tümü" || (own && x.dataset.mstore !== own)) x.style.display = "none";
-        });
-        const q = sel => document.querySelector(sel);
-        const all = sel => document.querySelectorAll(sel);
-        const login = q("#storeLoginBtn");
-        if (login) login.onclick = () => act(async () => {
-          const { error } = await esnaf.auth.signInWithPassword({
-            email: q("#storeIdInput").value.trim().toLowerCase(), password: q("#storePassInput").value });
-          state.loginError = error ? "E-posta veya şifre hatalı." : "";
-        });
-        const out = q("#logoutStoreBtn");
-        if (out) out.onclick = () => act(async () => { await esnaf.auth.signOut(); });
-        const reset = q("#resetStatsBtn");
-        if (reset) reset.remove();
-        const send = (code, status) => act(async () => {
-          const { error } = await esnaf.rpc("store_action", { p_code: code, p_status: status });
-          state.verifyFeedback = error
-            ? { ok: false, text: `${code || "Boş kod"}: ${trError(error)}` }
-            : { ok: true, text: `${code}: ${status === "verified" ? "doğrulandı" : "teslim edildi"}` };
-          const input = q("#codeInput");
-          if (input && !error) input.value = "";
-        });
-        const verify = q("#verifyCodeBtn");
-        if (verify) verify.onclick = () => send(q("#codeInput").value.trim().toUpperCase(), "verified");
-        all("[data-deliver]").forEach(b => { b.onclick = () => {
-          const res = state.reservations.find(x => x.id === b.dataset.deliver);
-          if (res) send(res.code, "delivered");
-        }; });
-        [["[data-sminus]", "sminus", -1], ["[data-splus]", "splus", 1]].forEach(([sel, key, step]) => {
-          all(sel).forEach(b => { b.onclick = () => act(async () => {
-            const deal = state.deals.find(x => x.id === b.dataset[key]);
-            const { data, error } = await esnaf.from("deals")
-              .update({ stock: Math.max(0, deal.stock + step) }).eq("id", deal.id).select();
-            if (!fail(error) && !data.length) showToast("Bu dükkân için giriş yapmalısın");
-          }); });
-        });
-      };
-
-      ["tabCustomer", "tabMerchant"].forEach(id => {
-        document.getElementById(id).addEventListener("click", () => { state.reservations = []; render(); sync(true); });
+      ["closePayBtn", "closeMapsBtn", "closeEventsBtn", "closeSettingsBtn"].forEach(id => {
+        const btn = document.getElementById(id);
+        btn.onclick = () => btn.closest(".backdrop").classList.remove("open");
       });
+
+      setInterval(() => {
+        let expiredNow = false;
+        state.deals.forEach(d => {
+          if (d.dealSec > 0) { d.dealSec -= 1; if (d.dealSec === 0) expiredNow = true; }
+          const strip = document.querySelector(`[data-deal-timer="${d.id}"]`);
+          if (strip) {
+            strip.textContent = d.dealSec <= 0 ? "Süre Doldu" : `⚡ ${formatHMS(d.dealSec)}`;
+            strip.classList.toggle("urgent", d.dealSec > 0 && d.dealSec <= 300);
+          }
+        });
+        state.reservations.forEach(r => {
+          if ((r.status === "active" || r.status === "verified") && r.remainingSec > 0) {
+            r.remainingSec -= 1;
+            const pill = document.querySelector(`[data-res-timer="${r.id}"]`);
+            if (pill) pill.textContent = formatMS(r.remainingSec);
+          }
+        });
+        updateFreeCancelTexts();
+        if (expiredNow && state.mode === "customer") render();
+      }, 1000);
+
       setInterval(() => { if (!busy) sync(false).catch(() => {}); }, 4000);
-      if (new URLSearchParams(location.search).has("esnaf")) state.mode = "merchant";
-      document.getElementById("tabCustomer").parentElement.style.display = "none";
-      document.getElementById("eventsBtn").style.display = "none";
+
       render();
       if (state.mode === "customer") requestUserLocation(false);
-
-      function freeText() {
-        document.querySelectorAll("[data-free]").forEach(el => {
-          const r = state.reservations.find(x => x.id === el.dataset.free);
-          if (!r) return;
-          const left = r.status === "active" ? r.remainingSec - 480 : 0;
-          el.textContent = left > 0
-            ? `Ücretsiz iptal için ${formatMS(left)} kaldı. Sonrasında veya gelmezsen ön ödeme iade edilmez.`
-            : "Ücretsiz iptal süresi doldu: iptal edersen ön ödeme iade edilmez.";
-        });
-      }
-      const formatMS = n => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
-      setInterval(freeText, 1000);
-
-      // ---- Sesli uyarı (varsayılan açık, Ayarlar'dan kapatılabilir) ----
-      let audio = null, seen = null, draft = {};
-      function makeBeep() {
-        if (navigator.audioSession) navigator.audioSession.type = "playback";
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const rate = ctx.sampleRate, buffer = ctx.createBuffer(1, Math.floor(rate * 1.1), rate);
-        const data = buffer.getChannelData(0);
-        const NOTES = [[1318, 0, 0.25], [1976, 0.09, 0.9], [2637, 0.09, 0.6]];
-        for (let i = 0; i < data.length; i++) {
-          let y = 0;
-          for (const [f, start, len] of NOTES) {
-            const x = i / rate - start;
-            if (x >= 0 && x < len) y += Math.min(1, x / 0.01) * Math.pow(0.003, x / len) * Math.sin(2 * Math.PI * f * x);
-          }
-          data[i] = Math.max(-1, Math.min(1, y * 0.5));
-        }
-        if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {});
-        return { ctx, buffer };
-      }
-
-      function unlockAudio() {
-        if (state.mode !== "merchant" || !state.soundEnabled) return;
-        try {
-          audio = audio || makeBeep();
-          if (audio.ctx.state === "suspended") audio.ctx.resume().catch(() => {});
-        } catch (e) {}
-      }
-
-      ["pointerdown", "touchstart", "click"].forEach(evt => {
-        document.addEventListener(evt, unlockAudio, { passive: true });
-      });
-
-      function beep(force) {
-        if (!force && !state.soundEnabled) return;
-        if (!audio) return;
-        const { ctx, buffer } = audio;
-        const start = () => {
-          if (ctx.state !== "running") return;
-          const src = ctx.createBufferSource();
-          src.buffer = buffer; src.connect(ctx.destination); src.start();
-          window.beeps = (window.beeps || 0) + 1;
-        };
-        ctx.resume().then(start, start);
-      }
-
-      function alertNew() {
-        if (state.mode !== "merchant" || !Object.keys(state.loggedInStores).length) { seen = null; return; }
-        const ids = state.reservations.filter(x => x.status === "active").map(x => x.id);
-        if (seen && ids.some(id => !seen.has(id))) {
-          if (state.soundEnabled) beep(false);
-          showToast("🔔 Yeni rezervasyon");
-        }
-        seen = new Set([...(seen || []), ...ids]);
-      }
-
-      function renderSettingsModal() {
-        const body = document.getElementById("settingsBody");
-        if (!body) return;
-        body.innerHTML = `
-          <div class="setting-row">
-            <div>
-              <div class="setting-title">Sesli uyarı</div>
-              <div class="setting-sub">${state.soundEnabled ? "Yeni rezervasyon geldiğinde zil çalar" : "Kapalı — sadece ekranda bildirim gösterilir"}</div>
-            </div>
-            <button type="button" class="toggle ${state.soundEnabled ? "on" : ""}" id="toggleSoundBtn" aria-label="Sesli uyarı"></button>
-          </div>
-          <button type="button" class="btn btn-dark" id="testSoundBtn" style="width:100%;" ${state.soundEnabled ? "" : "disabled"}>Sesi Dene</button>
-        `;
-        document.getElementById("toggleSoundBtn").onclick = () => {
-          state.soundEnabled = !state.soundEnabled;
-          writeStore("indirva_sound_enabled", state.soundEnabled);
-          if (state.soundEnabled) {
-            audio = audio || makeBeep();
-            beep(true);
-            showToast("Sesli uyarı açıldı");
-          } else {
-            showToast("Sesli uyarı kapatıldı");
-          }
-          renderSettingsModal();
-        };
-        document.getElementById("testSoundBtn").onclick = () => {
-          audio = audio || makeBeep();
-          beep(true);
-          showToast("Test sesi çalındı");
-        };
-      }
-
-      document.getElementById("settingsBtn").onclick = () => {
-        renderSettingsModal();
-        document.getElementById("settingsBackdrop").classList.add("open");
-      };
-
-      const baseMerchant = renderMerchant;
-      renderMerchant = function (container) {
-        baseMerchant(container);
-        const own = Object.keys(state.loggedInStores)[0];
-        if (!own) return;
-        const mine = state.deals.filter(d => d.store === own);
-        const field = (key, label, type) => `<input class="input" style="margin-bottom:8px;" data-f="${key}" type="${type}" placeholder="${label}" value="${draft[key] || ""}" />`;
-        container.insertAdjacentHTML("beforeend", `<div class="verify-banner" style="margin-top:12px;">
-          <div class="section-title">${draft.id ? "Ürünü Düzenle" : "Yeni Ürün Ekle"}</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;">${mine.map(d => `<button type="button" class="btn" data-edit="${d.id}">✎ ${d.title}</button>`).join("")}</div>
-          ${field("title", "Ürün adı", "text")}${field("price", "İndirimli fiyat (TL)", "number")}${field("old", "Normal fiyat (TL)", "number")}${field("stock", "Stok adedi", "number")}
-          <select class="input" data-f="category" style="margin-bottom:8px;">${["Kahve", "Tatlı", "Fırın", "Sandviç"].map(c => `<option ${draft.category === c ? "selected" : ""}>${c}</option>`).join("")}</select>
-          <button type="button" class="btn btn-dark" id="saveDeal">${draft.id ? "Kaydet" : "Ekle"}</button>
-          ${draft.id ? `<button type="button" class="btn" id="newDeal">Vazgeç</button>` : ""}
-        </div>`);
-        const q = sel => container.querySelector(sel);
-        container.querySelectorAll("[data-f]").forEach(el => { el.oninput = () => { draft[el.dataset.f] = el.value.replace(/[<>"]/g, ""); }; });
-        container.querySelectorAll("[data-edit]").forEach(b => { b.onclick = () => {
-          const d = state.deals.find(x => x.id === b.dataset.edit);
-          draft = { id: d.id, title: d.title, price: d.price, old: d.oldPrice, stock: d.stock, category: d.category };
-          render();
-        }; });
-        if (q("#newDeal")) q("#newDeal").onclick = () => { draft = {}; render(); };
-        q("#saveDeal").onclick = () => {
-          const title = String(draft.title || "").trim(), price = Number(draft.price), old = Number(draft.old), stock = Number(draft.stock);
-          if (title.length < 3 || !(price > 0) || !(old > price) || draft.stock === undefined || draft.stock === "" || !Number.isInteger(stock) || stock < 0)
-            return showToast("Ad, fiyatlar ve stok kontrol et (normal fiyat daha yüksek olmalı)");
-          act(async () => {
-            const row = { title, price, old_price: old, stock, category: draft.category || "Kahve" };
-            const res = draft.id
-              ? await esnaf.from("deals").update(row).eq("id", draft.id).select()
-              : await esnaf.from("deals").insert({ ...row, store_id: STORE_AUTH[own].id, ends_at: new Date(Date.now() + 30 * 864e5).toISOString() }).select();
-            if (!fail(res.error)) { draft = {}; showToast("Ürün kaydedildi"); }
-          });
-        };
-      };
       sync(true).catch(() => showToast("Sunucuya ulaşılamadı"));
-
-      render();
     })();
   </script>
 </body>

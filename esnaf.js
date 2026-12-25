@@ -86,6 +86,11 @@
       [["Uygulamadan", "e-mor"], ["Kasadan alınan", "e-sari"], ["Net Hakediş", "e-yesil"], ["Aktif Rezervasyon", "e-sari"], ["Bekleyen Ön Ödeme", "e-mor"], ["Komisyon (%10)", "e-pembe"]]
         .forEach(([k, c]) => boxes[k] && boxes[k].classList.add(c));
     }
+    // siparişler özet kutularının üstünde
+    const titles = [...root.querySelectorAll(".section-title")];
+    const orders = titles.find(x => x.textContent.startsWith("Gelen")), stock = titles.find(x => x.textContent.startsWith("Hızlı Stok"));
+    const grids = [...root.querySelectorAll(".kpi-grid")];
+    if (orders && stock && grids[0] && grids[0].compareDocumentPosition(orders) & Node.DOCUMENT_POSITION_FOLLOWING) stock.closest(".section-head").before(...grids);
     const code = root.querySelector("#codeInput");
     if (code) code.closest(".card").classList.add("e-kod");
     watch.observe(root, { childList: true, subtree: true });

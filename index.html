@@ -729,8 +729,8 @@
         const activePrepay = openList.reduce((s, r) => s + r.prepay, 0);
         const activeRemaining = openList.reduce((s, r) => s + r.remaining, 0);
         const stats = aggregateStats(selectedStore);
-        const commission = Math.round(stats.grossRevenue * 0.10 * 100) / 100;
-        const netPayout = Math.round((stats.grossRevenue - commission) * 100) / 100;
+        const commission = stats.collectedPrepay;
+        const netPayout = stats.collectedBalance;
 
         const verifyBannerHtml = state.verifyFeedback ? `<div class="verify-banner ${state.verifyFeedback.ok ? "" : "err"}">${state.verifyFeedback.text}</div>` : "";
         const cancelNoticeHtml = state.lastCancelNotice ? `<div class="verify-banner err" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>${state.lastCancelNotice}</span><button type="button" class="close-btn" id="dismissCancelNoticeBtn" style="width:24px;height:24px;">✕</button></div>` : "";
@@ -809,7 +809,7 @@
             <div class="kpi-grid">
               <div class="kpi-box"><div class="kpi-label">Aktif Rezervasyon</div><div class="kpi-val">${openList.length}</div></div>
               <div class="kpi-box"><div class="kpi-label">Bekleyen Ön Ödeme</div><div class="kpi-val">${formatTL(activePrepay)}</div></div>
-              <div class="kpi-box"><div class="kpi-label">Komisyon (%10)</div><div class="kpi-val">${formatTL(commission)}</div></div>
+              <div class="kpi-box"><div class="kpi-label">Komisyon (%15)</div><div class="kpi-val">${formatTL(commission)}</div></div>
             </div>
             <div class="card">
               <div class="res-meta" style="margin-top:0;margin-bottom:8px;"><strong style="color:var(--text);">Hızlı Kod Doğrulama</strong><span>Kasada Kalan: <strong style="color:var(--text);">${formatTL(activeRemaining)}</strong></span></div>
@@ -1170,8 +1170,8 @@
 <script src="puan.js?v=2"></script>
   <script src="duzelt.js"></script>
 <script src="tema.js?v=4"></script>
-<script src="esnaf.js?v=3"></script>
-<script src="urun.js"></script>
+<script src="esnaf.js?v=5"></script>
+<script src="urun.js?v=2"></script>
   <script src="saat.js"></script>
 </body>
 <script src="ust.js?v=2"></script>

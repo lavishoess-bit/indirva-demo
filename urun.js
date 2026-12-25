@@ -81,14 +81,14 @@
       const d = deals.find(y => y.id === x.deal_id);
       qty += x.qty; gross += Number(x.total || (d ? d.price * x.qty : 0)); pre += Number(x.prepay);
     });
-    const fee = Math.round(gross * 10) / 100;
+    const fee = pre;
     set(hero.querySelector(".e-ciro"), tl(gross));
     const alt = hero.querySelector(".e-alt");
     if (alt) {
       const star = alt.textContent.split(" · ⭐")[1];
       set(alt, `${period === "day" ? "Bugünkü" : period === "week" ? "Haftalık" : "Toplam"} ciro · ${qty} satış${star ? " · ⭐" + star : ""}`);
     }
-    const values = { "Uygulamadan": pre, "Kasadan alınan": gross - pre, "Net Hakediş": gross - fee, "Platformdan alacağın": pre - fee, "Komisyon (%10)": fee };
+    const values = { "Uygulamadan": pre, "Kasadan alınan": gross - pre, "Net Hakediş": gross - fee, "Komisyon (%15)": fee };
     root.querySelectorAll(".kpi-box").forEach(b => {
       const k = b.querySelector(".kpi-label").textContent;
       if (k in values) set(b.querySelector(".kpi-val"), tl(values[k]));

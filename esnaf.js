@@ -76,14 +76,8 @@
       hero.append(ciro, alt);
       boxes["Toplam Ciro"].classList.add("e-gizli");
       boxes["Satış Adeti"].classList.add("e-gizli");
-      const alacak = money(val("Uygulamadan")) - money(val("Komisyon (%10)"));
-      const extra = document.createElement("div"), l = document.createElement("div"), v = document.createElement("div");
-      extra.className = "kpi-box e-mavi"; l.className = "kpi-label"; v.className = "kpi-val";
-      l.textContent = "Platformdan alacağın";
-      v.textContent = alacak.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " TL";
-      extra.append(l, v);
-      boxes["Net Hakediş"].after(extra);
-      [["Uygulamadan", "e-mor"], ["Kasadan alınan", "e-sari"], ["Net Hakediş", "e-yesil"], ["Aktif Rezervasyon", "e-sari"], ["Bekleyen Ön Ödeme", "e-mor"], ["Komisyon (%10)", "e-pembe"]]
+      ["Uygulamadan", "Net Hakediş"].forEach(k => boxes[k] && boxes[k].classList.add("e-gizli"));
+      [["Uygulamadan", "e-mor"], ["Kasadan alınan", "e-sari"], ["Net Hakediş", "e-yesil"], ["Aktif Rezervasyon", "e-sari"], ["Bekleyen Ön Ödeme", "e-mor"], ["Komisyon (%15)", "e-pembe"]]
         .forEach(([k, c]) => boxes[k] && boxes[k].classList.add(c));
     }
     // siparişler özet kutularının üstünde

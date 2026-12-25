@@ -2,7 +2,9 @@
   const URL_ = "https://aralpnbvuuhvyowlvrlz.supabase.co", KEY = "sb_publishable_dykmf0tSRm3pjfFLGhn4FA_p3oIMnsy";
   const merchant = new URLSearchParams(location.search).has("esnaf");
   const db = supabase.createClient(URL_, KEY, { auth: { storageKey: merchant ? "indirva-esnaf" : "indirva-musteri" } });
-  let stores = {}, res = {};
+  let stores = {}, res = {}, pays = {};
+  const opened = new Set();
+  const tl = v => Number(v).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " TL";
   const num = v => Number(v).toFixed(1).replace(".", ",");
   function el(tag, text, cls) { const e = document.createElement(tag); e.textContent = text; e.className = "pv " + (cls || ""); return e; }
 
@@ -69,7 +71,20 @@
       });
       document.querySelectorAll("#historyBox > div").forEach(row => {
         const m = row.firstChild && row.firstChild.nextSibling && row.firstChild.nextSibling.textContent.replace("·", "").trim();
-        if (res[m] && res[m].status === "delivered" && !row.querySelector(".pv")) row.append(stars(res[m], "store", "Mağazayı puanla"));
+        const p = pays[m];
+        if (!p || row.querySelector(".pv")) return;
+        const lines = [], done = p.status === "delivered", pre = Number(p.prepay);
+        if (done && p.total) lines.push(`Toplam: ${tl(p.total)}`, `Ön ödeme: ${tl(pre)} · Kasada: ${tl(p.total - pre)}`);
+        else lines.push(`Ön ödeme: ${tl(pre)}${p.status === "cancelled" ? " (iade)" : done ? "" : " (iade edilmez)"}`);
+        lines.forEach(t => row.append(el("div", t)));
+        const r = res[m];
+        if (!done || !r) return;
+        if (r.given) return row.append(stars(r, "store", "Puanın"));
+        const btn = el("button", "⭐ Değerlendir", "btn"), form = stars(r, "store", "Mağazayı puanla");
+        btn.type = "button"; btn.style.cssText = "display:block;margin-top:6px;padding:6px 12px;font-size:12px;";
+        const show = () => { form.style.display = opened.has(r.res_id) ? "block" : "none"; };
+        btn.onclick = () => { opened.has(r.res_id) ? opened.delete(r.res_id) : opened.add(r.res_id); show(); };
+        show(); row.append(btn, form);
       });
       document.querySelectorAll(".deal-card").forEach(card => {
         const name = card.querySelector(".deal-store strong"), title = card.querySelector(".deal-title");
@@ -88,13 +103,14 @@
 
   async function load() {
     const { data: { session } } = await db.auth.getSession();
-    const [a, b] = await Promise.all([db.rpc("store_ratings"), session ? db.rpc("rating_info", { p_kind: merchant ? "customer" : "store" }) : { data: [] }]);
+    const [a, b, c] = await Promise.all([db.rpc("store_ratings"), session ? db.rpc("rating_info", { p_kind: merchant ? "customer" : "store" }) : { data: [] }, session && !merchant ? db.from("reservations").select("*").order("created_at", { ascending: false }) : { data: [] }]);
     if (a.error || b.error) return;
-    const s = {}, r = {};
+    const s = {}, r = {}, q = {};
+    (c.data || []).forEach(x => { if (!q[x.code]) q[x.code] = { status: x.status, prepay: x.prepay, total: x.total }; });
     a.data.forEach(x => { s[x.name] = x; });
     b.data.forEach(x => { if (!r[x.code]) r[x.code] = x; });
-    if (JSON.stringify([s, r]) !== JSON.stringify([stores, res])) {
-      stores = s; res = r;
+    if (JSON.stringify([s, r, q]) !== JSON.stringify([stores, res, pays])) {
+      stores = s; res = r; pays = q;
       document.querySelectorAll(".pv").forEach(e => e.remove());
     }
     paint();

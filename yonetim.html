@@ -16,7 +16,14 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="ortak.js"></script>
 <script>
-let data = null, tab = "Özet", query = "";
+let data = null, tab = "Özet", query = "", paid = [], period = "Tümü";
+function inPeriod(at) {
+  if (period === "Tümü") return true;
+  const from = new Date(); from.setHours(0, 0, 0, 0);
+  if (period === "Bu hafta") from.setDate(from.getDate() - ((from.getDay() + 6) % 7));
+  if (period === "Bu ay") from.setDate(1);
+  return new Date(at) >= from;
+}
 const tl = v => Number(v || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " TL";
 const STATUS = { active: "Bekliyor", verified: "Kod onaylı", delivered: "Teslim edildi", cancelled: "İptal · iade", latecancel: "Geç iptal", noshow: "Gelmedi" };
 function make(tag, text, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; }
@@ -35,6 +42,10 @@ function sums(list) {
   const gross = done.reduce((s, o) => s + Number(o.total), 0), pre = done.reduce((s, o) => s + Number(o.prepay), 0);
   return { count: done.length, gross, fee: gross * 0.1, pay: pre - gross * 0.1 };
 }
+function owed(id) {
+  const due = sums(data.orders.filter(o => o.store === id)).pay - paid.filter(p => p.store_id === id).reduce((t, p) => t + Number(p.amount), 0);
+  return Math.round(due * 100) / 100;
+}
 async function act(name, args) {
   const { error } = await db.rpc(name, args);
   if (error) return say(errText(error));
@@ -46,10 +57,17 @@ function draw() {
     const b = make("button", t === "Başvurular" && data.apps.length ? `${t} (${data.apps.length})` : t, t === tab ? "on" : "");
     b.onclick = () => { tab = t; say(""); draw(); }; $("tabs").append(b);
   });
+  const orders = data.orders.filter(o => inPeriod(o.at));
+  if (tab !== "Başvurular") {
+    const bar = make("nav", "");
+    ["Bugün", "Bu hafta", "Bu ay", "Tümü"].forEach(p => { const b = make("button", p, p === period ? "on" : ""); b.onclick = () => { period = p; draw(); }; bar.append(b); });
+    $("list").append(bar);
+  }
   if (tab === "Özet") {
-    const all = sums(data.orders), today = data.orders.filter(o => new Date(o.at).toDateString() === new Date().toDateString());
-    const count = s => data.orders.filter(o => o.status === s).length;
-    tiles([["Bugünkü sipariş", today.length], ["Bugünkü ciro", tl(sums(today).gross)], ["Toplam ciro", tl(all.gross)], ["Komisyon (%10)", tl(all.fee)],
+    const all = sums(orders);
+    const debt = data.stores.reduce((t, s) => t + Math.max(0, owed(s.id)), 0);
+    const count = s => orders.filter(o => o.status === s).length;
+    tiles([["Sipariş", orders.length], ["Ciro", tl(all.gross)], ["Mağazalara borç", tl(debt)], ["Komisyon (%10)", tl(all.fee)],
       ["Mağaza", data.stores.length], ["Bekleyen başvuru", data.apps.length], ["Teslim edilen", all.count], ["Gelmeyen", count("noshow")], ["İptal", count("cancelled") + count("latecancel")]]);
   }
   if (tab === "Başvurular") {
@@ -62,19 +80,21 @@ function draw() {
     });
   }
   if (tab === "Mağazalar") data.stores.filter(s => s.name.toLocaleLowerCase("tr").includes(query)).forEach(s => {
-    const x = sums(data.orders.filter(o => o.store === s.id)), d = s.details || {};
+    const x = sums(orders.filter(o => o.store === s.id)), d = s.details || {}, due = owed(s.id);
+    const last = paid.find(p => p.store_id === s.id);
     const actions = [
       ["Konum gir", "", () => {
         const [lat, lng] = (prompt("Google Haritalar'dan koordinat yapıştır (41.0342, 28.8566)") || "").split(",").map(Number);
         if (lat && lng) act("admin_location", { p_store: s.id, p_lat: lat, p_lng: lng });
       }],
       [s.suspended ? "Yayına al" : "Durdur", s.suspended ? "" : "alt", () => confirm("Emin misin?") && act("admin_toggle", { p_store: s.id })]];
+    if (due > 0) actions.unshift(["Ödendi olarak işaretle", "", () => confirm(`${s.name}: ${tl(due)} ödendi mi?`) && act("admin_pay", { p_store: s.id })]);
     if (s.phone) actions.unshift(["Ara", "", () => { location.href = "tel:" + s.phone.replace(/[^\d+]/g, ""); }]);
-    card(`${s.name} · ${s.suspended ? "Durduruldu" : "Yayında"}`, `${s.address || "Adres yok"}${s.lat ? "" : "\nKonum girilmemiş"}\n${s.products} ürün · ⭐ ${s.rating || "–"} · ${x.count} satış\nCiro ${tl(x.gross)} · Komisyon ${tl(x.fee)}\nMağazaya ödenecek ${tl(x.pay)}${d.iban ? "\n" + d.iban + " · " + d.hesapsahibi : ""}`, actions);
+    card(`${s.name} · ${s.suspended ? "Durduruldu" : "Yayında"}`, `${s.address || "Adres yok"}${s.lat ? "" : "\nKonum girilmemiş"}\n${s.products} ürün · ⭐ ${s.rating || "–"} · ${x.count} satış\nCiro ${tl(x.gross)} · Komisyon ${tl(x.fee)}\nKalan borç (tüm zamanlar) ${tl(due)}${last ? `\nSon ödeme ${tl(last.amount)} · ${new Date(last.at).toLocaleDateString("tr-TR")}` : ""}${d.iban ? "\n" + d.iban + " · " + d.hesapsahibi : ""}`, actions);
   });
   if (tab === "Siparişler") {
-    if (!data.orders.length) card("Henüz sipariş yok", "");
-    data.orders.slice(0, 50).forEach(o => card(`${o.shop} · ${STATUS[o.status] || o.status}`,
+    if (!orders.length) card("Bu dönemde sipariş yok", "");
+    orders.slice(0, 50).forEach(o => card(`${o.shop} · ${STATUS[o.status] || o.status}`,
       `${o.qty}× ${o.title}\nKod ${o.code} · ${tl(o.total)}\n${new Date(o.at).toLocaleString("tr-TR")}`));
   }
 }
@@ -83,7 +103,8 @@ async function load() {
   if (!session) return;
   const r = await db.rpc("admin_panel");
   if (r.error) return say(errText(r.error));
-  data = r.data; say(""); $("login").hidden = true; $("tabs").hidden = false; $("out").hidden = false; draw();
+  const p = await db.rpc("admin_payouts");
+  data = r.data; paid = p.data || []; say(p.error ? "Ödeme kayıtları alınamadı: odeme.sql çalıştırıldı mı?" : ""); $("login").hidden = true; $("tabs").hidden = false; $("out").hidden = false; draw();
 }
 $("out").onclick = async () => { await db.auth.signOut(); location.reload(); };
 $("go").onclick = async () => { if (await signIn()) return say("E-posta veya şifre hatalı"); load(); };

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İndirva · Mağaza aç</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{margin:0;background:#f8fafc;color:#0f172a;font:15px -apple-system,sans-serif}main{max-width:480px;margin:auto;padding:16px}
+h1{color:#ea580c;font-size:22px}input,button{box-sizing:border-box;width:100%;font:inherit;border-radius:12px;padding:12px;margin-bottom:8px;border:1px solid #cbd5e1}
+button{background:#ea580c;color:#fff;border:none;font-weight:700}button.alt{background:#fff1f2;color:#9f1239}.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:12px;margin-bottom:10px}
+#map{height:220px;border-radius:12px;margin-bottom:8px}#msg{font-weight:700;min-height:20px}
+</style></head><body><main>
+<h1>Mağaza aç</h1><p>Başvurun onaylanınca panelin açılır.</p>
+<input id="name" placeholder="Dükkân adı"><input id="phone" type="tel" placeholder="Telefon">
+<input id="email" type="email" autocapitalize="off" placeholder="E-posta"><input id="pass" type="password" placeholder="Şifre (en az 6 karakter)">
+<input id="address" placeholder="Adres"><p>Haritada dükkânına dokun:</p><div id="map"></div>
+<button id="send">Başvuruyu gönder</button><div id="msg"></div>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="ortak.js"></script>
+<script>
+let spot = null, pin = null;
+const map = L.map("map").setView([41.0342, 28.8566], 16);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+map.on("click", e => { spot = e.latlng; if (pin) pin.setLatLng(spot); else pin = L.circleMarker(spot, { radius: 9, color: "#ea580c", fillOpacity: 1 }).addTo(map); });
+$("send").onclick = async () => {
+  if (["name", "phone", "email", "pass", "address"].some(id => !$(id).value.trim()) || !spot) return say("Tüm alanları doldur ve konumu seç");
+  $("send").disabled = true; say("Gönderiliyor…");
+  let error = await signIn();
+  if (error) {
+    const up = await db.auth.signUp({ email: $("email").value.trim().toLowerCase(), password: $("pass").value });
+    error = up.error;
+    if (!error && !up.data.session) { $("send").disabled = false; return say("E-postana gelen bağlantıyla hesabını onayla, sonra bu formu tekrar gönder"); }
+  }
+  if (!error) error = (await db.rpc("apply_store", { p_name: $("name").value, p_phone: $("phone").value, p_address: $("address").value, p_lat: spot.lat, p_lng: spot.lng })).error;
+  $("send").disabled = false;
+  say(error ? errText(error) : "Başvurun alındı ✓ Onaylanınca aynı e-postayla esnaf paneline girebilirsin.");
+};
+</script></body></html>

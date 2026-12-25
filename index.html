@@ -719,6 +719,7 @@
               <input class="input" id="storeIdInput" type="email" autocapitalize="off" placeholder="E-posta" style="margin-bottom:8px;" />
               <input class="input" id="storePassInput" type="password" placeholder="Şifre" style="margin-bottom:8px;" />
               <button class="btn btn-dark" id="storeLoginBtn" type="button" style="width:100%;">Panele Giriş Yap</button>
+              <a href="basvuru.html" style="display:block;text-align:center;margin-top:10px;font-weight:700;color:#ea580c;">Mağaza aç</a>
               ${state.loginError ? `<div class="verify-banner err">${state.loginError}</div>` : ""}
             </div>
           `;
@@ -918,7 +919,7 @@
 
       function dealStoreId(storeName) {
         const found = state.deals.find(d => d.store === storeName && d.storeId);
-        return found ? found.storeId : storeName.toLowerCase().replace(/\s+/g, "");
+        return state.ownStoreId ? state.ownStoreId : found ? found.storeId : storeName.toLowerCase().replace(/\s+/g, "");
       }
 
       // ---- Modallar ----
@@ -1061,12 +1062,14 @@
         if (d.error || s.error || r.error) return showToast("Sunucuya ulaşılamadı");
 
         const storeMap = Object.fromEntries(s.data.map(x => [x.id, x]));
-        state.deals = d.data.map(row => {
+        s.data.forEach(x => { if (!STORE_NAMES.includes(x.name)) STORE_NAMES.push(x.name); });
+        state.deals = d.data.filter(row => mode === "merchant" || !(storeMap[row.store_id] || {}).suspended).map(row => {
           const st = storeMap[row.store_id] || {};
           const name = st.name || STORE_NAMES[0];
           const base = DEALS_SEED.find(y => y.store === name) || DEALS_SEED[0];
           return {
             ...base, id: row.id, storeId: row.store_id, store: name,
+            lat: st.lat || base.lat, lng: st.lng || base.lng, branch: st.address || base.branch,
             title: row.title, category: row.category || base.category,
             price: Number(row.price), oldPrice: Number(row.old_price), stock: row.stock,
             dealSec: Math.max(0, Math.round((Date.parse(row.ends_at) - Date.now()) / 1000))
@@ -1076,7 +1079,7 @@
         const uid = session && session.user.id;
         if (mode === "merchant") {
           state.loggedInStores = {};
-          s.data.forEach(x => { if (uid && x.owner === uid) state.loggedInStores[x.name] = true; });
+          s.data.forEach(x => { if (uid && x.owner === uid) { state.loggedInStores[x.name] = true; state.ownStoreId = x.id; } });
         }
 
         if (mode === "customer") {

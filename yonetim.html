@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İndirva · Yönetici</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{margin:0;background:#f8fafc;color:#0f172a;font:15px -apple-system,sans-serif}main{max-width:480px;margin:auto;padding:16px}
+h1{color:#ea580c;font-size:22px}input,button{box-sizing:border-box;width:100%;font:inherit;border-radius:12px;padding:12px;margin-bottom:8px;border:1px solid #cbd5e1}
+button{background:#ea580c;color:#fff;border:none;font-weight:700}button.alt{background:#fff1f2;color:#9f1239}.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:12px;margin-bottom:10px}
+#map{height:220px;border-radius:12px;margin-bottom:8px}#msg{font-weight:700;min-height:20px}
+</style></head><body><main>
+<h1>Yönetici paneli</h1>
+<div id="login"><input id="email" type="email" autocapitalize="off" placeholder="E-posta"><input id="pass" type="password" placeholder="Şifre"><button id="go">Giriş yap</button></div>
+<div id="msg"></div><div id="list"></div>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="ortak.js"></script>
+<script>
+function card(title, sub, actions) {
+  const c = document.createElement("div"), b = document.createElement("strong"), p = document.createElement("p");
+  c.className = "card"; b.textContent = title; p.textContent = sub; c.append(b, p);
+  actions.forEach(([label, cls, run]) => { const x = document.createElement("button"); x.textContent = label; x.className = cls; x.onclick = run; c.append(x); });
+  $("list").append(c);
+}
+async function act(name, args) {
+  const { error } = await db.rpc(name, args);
+  if (error) return say(errText(error));
+  say("Kaydedildi ✓"); load();
+}
+async function load() {
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) return;
+  const { data, error } = await db.rpc("admin_list");
+  if (error) return say(errText(error));
+  $("login").hidden = true; $("list").textContent = "";
+  card(`${data.stores.length} mağaza · ${data.apps.length} başvuru`, `Toplam komisyon: ${Number(data.commission).toLocaleString("tr-TR")} TL`, []);
+  data.apps.forEach(a => card(a.name, `Yeni başvuru · ${a.phone} · ${a.address}`, [
+    ["Onayla", "", () => act("admin_decide", { p_app: a.id, p_ok: true })],
+    ["Reddet", "alt", () => confirm("Başvuru reddedilsin mi?") && act("admin_decide", { p_app: a.id, p_ok: false })]]));
+  data.stores.forEach(s => card(s.name, s.suspended ? "Durduruldu" : "Yayında", [
+    [s.suspended ? "Yayına al" : "Durdur", s.suspended ? "" : "alt", () => confirm("Emin misin?") && act("admin_toggle", { p_store: s.id })]]));
+}
+$("go").onclick = async () => { const e = await signIn(); if (e) return say("E-posta veya şifre hatalı"); load(); };
+load();
+</script></body></html>

@@ -7,31 +7,39 @@ body{margin:0;background:#f8fafc;color:#0f172a;font:15px -apple-system,sans-seri
 h1{color:#ea580c;font-size:22px}input,button{box-sizing:border-box;width:100%;font:inherit;border-radius:12px;padding:12px;margin-bottom:8px;border:1px solid #cbd5e1}
 button{background:#ea580c;color:#fff;border:none;font-weight:700}button.alt{background:#fff1f2;color:#9f1239}.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:12px;margin-bottom:10px}
 #map{height:220px;border-radius:12px;margin-bottom:8px}#msg{font-weight:700;min-height:20px}
+label{display:block;font-size:13px;font-weight:700;margin-top:8px}select{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid #cbd5e1}.onay input{width:auto}
 </style></head><body><main>
 <h1>Mağaza aç</h1><p>Başvurun onaylanınca panelin açılır.</p>
-<input id="name" placeholder="Dükkân adı"><input id="phone" type="tel" placeholder="Telefon">
-<input id="email" type="email" autocapitalize="off" placeholder="E-posta"><input id="pass" type="password" placeholder="Şifre (en az 6 karakter)">
-<input id="address" placeholder="Adres"><p>Haritada dükkânına dokun:</p><div id="map"></div>
-<button id="send">Başvuruyu gönder</button><div id="msg"></div>
-</main>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<div class="card"><strong>Yetkili</strong><label>Ad soyad<input id="yetkili" type="text"></label><label>Cep telefonu<input id="telefon" type="tel"></label></div>
+<div class="card"><strong>Dükkân</strong><label>Dükkân adı<input id="dukkan" type="text"></label><label>İl<input id="il" type="text"></label><label>İlçe<input id="ilce" type="text"></label><label>Mahalle<input id="mahalle" type="text"></label><label>Cadde, sokak ve kapı no<input id="sokak" type="text"></label><label>Açılış saati<input id="acilis" type="time"></label><label>Kapanış saati<input id="kapanis" type="time"></label><label>Ne satıyorsun?<select id="kategori"><option>Kahve</option><option>Tatlı</option><option>Fırın</option><option>Sandviç</option></select></label></div>
+<div class="card"><strong>İşletme ve ödeme</strong><label>Ticari unvan<input id="unvan" type="text"></label><label>Vergi dairesi<input id="vergidairesi" type="text"></label><label>Vergi / kimlik no<input id="vergino" type="text"></label><label>IBAN<input id="iban" type="text"></label><label>Hesap sahibi<input id="hesapsahibi" type="text"></label></div>
+<div class="card"><strong>Panel girişi</strong><label>E-posta<input id="email" type="email"></label><label>Şifre (en az 6 karakter)<input id="pass" type="password"></label></div>
+<label class="onay"><input type="checkbox" id="onay"> Bilgilerimin başvuru için işlenmesini kabul ediyorum.</label><button id="send">Başvuruyu gönder</button><div id="msg"></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="ortak.js"></script>
 <script>
-let spot = null, pin = null;
-const map = L.map("map").setView([41.0342, 28.8566], 16);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
-map.on("click", e => { spot = e.latlng; if (pin) pin.setLatLng(spot); else pin = L.circleMarker(spot, { radius: 9, color: "#ea580c", fillOpacity: 1 }).addTo(map); });
+const ids = ["yetkili","telefon","dukkan","il","ilce","mahalle","sokak","acilis","kapanis","kategori","unvan","vergidairesi","vergino","iban","hesapsahibi"];
 $("send").onclick = async () => {
-  if (["name", "phone", "email", "pass", "address"].some(id => !$(id).value.trim()) || !spot) return say("Tüm alanları doldur ve konumu seç");
+  if ([...ids, "email", "pass"].some(id => !$(id).value.trim())) return say("Lütfen tüm alanları doldur");
+  const data = Object.fromEntries(ids.map(id => [id, $(id).value.trim()]));
+  data.iban = data.iban.replace(/\s/g, "").toUpperCase();
+  if (!/^TR\d{24}$/.test(data.iban)) return say("IBAN TR ile başlamalı ve 26 karakter olmalı");
+  if (!$("onay").checked) return say("Onay kutusunu işaretle");
   $("send").disabled = true; say("Gönderiliyor…");
   let error = await signIn();
   if (error) {
     const up = await db.auth.signUp({ email: $("email").value.trim().toLowerCase(), password: $("pass").value });
     error = up.error;
-    if (!error && !up.data.session) { $("send").disabled = false; return say("E-postana gelen bağlantıyla hesabını onayla, sonra bu formu tekrar gönder"); }
+    if (!error && !up.data.session) { $("send").disabled = false; return say("E-postandaki bağlantıyla hesabını onayla, sonra formu tekrar gönder"); }
   }
-  if (!error) error = (await db.rpc("apply_store", { p_name: $("name").value, p_phone: $("phone").value, p_address: $("address").value, p_lat: spot.lat, p_lng: spot.lng })).error;
+  if (!error) {
+    let spot = null;
+    try {
+      const q = encodeURIComponent(`${data.sokak}, ${data.mahalle}, ${data.ilce}, ${data.il}, Türkiye`);
+      spot = (await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`)).json())[0];
+    } catch (e) {}
+    error = (await db.rpc("submit_application", { p: data, p_lat: spot ? +spot.lat : null, p_lng: spot ? +spot.lon : null })).error;
+  }
   $("send").disabled = false;
   say(error ? errText(error) : "Başvurun alındı ✓ Onaylanınca aynı e-postayla esnaf paneline girebilirsin.");
 };

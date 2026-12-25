@@ -7,39 +7,84 @@ body{margin:0;background:#f8fafc;color:#0f172a;font:15px -apple-system,sans-seri
 h1{color:#ea580c;font-size:22px}input,button{box-sizing:border-box;width:100%;font:inherit;border-radius:12px;padding:12px;margin-bottom:8px;border:1px solid #cbd5e1}
 button{background:#ea580c;color:#fff;border:none;font-weight:700}button.alt{background:#fff1f2;color:#9f1239}.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:12px;margin-bottom:10px}
 #map{height:220px;border-radius:12px;margin-bottom:8px}#msg{font-weight:700;min-height:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.grid div{border-radius:14px;padding:12px;font-size:12px}.grid b{display:block;font-size:19px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px}nav button{font-size:12px;padding:10px 0;background:#fff;color:#0f172a;border:1px solid #e2e8f0}nav button.on{background:#ea580c;color:#fff}.card p{margin:4px 0 8px;white-space:pre-line}
 </style></head><body><main>
 <h1>Yönetici paneli</h1>
 <div id="login"><input id="email" type="email" autocapitalize="off" placeholder="E-posta"><input id="pass" type="password" placeholder="Şifre"><button id="go">Giriş yap</button></div>
-<div id="msg"></div><div id="list"></div>
-</main>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<div id="msg"></div><nav id="tabs" hidden></nav><div id="list"></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="ortak.js"></script>
 <script>
-function card(title, sub, actions) {
-  const c = document.createElement("div"), b = document.createElement("strong"), p = document.createElement("p");
-  c.className = "card"; b.textContent = title; p.textContent = sub; c.append(b, p);
-  actions.forEach(([label, cls, run]) => { const x = document.createElement("button"); x.textContent = label; x.className = cls; x.onclick = run; c.append(x); });
+let data = null, tab = "Özet", query = "";
+const tl = v => Number(v || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " TL";
+const STATUS = { active: "Bekliyor", verified: "Kod onaylı", delivered: "Teslim edildi", cancelled: "İptal · iade", latecancel: "Geç iptal", noshow: "Gelmedi" };
+function make(tag, text, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; }
+function card(title, sub, actions = []) {
+  const c = make("div", "", "card"); c.append(make("strong", title), make("p", sub));
+  actions.forEach(([label, cls, run]) => { const b = make("button", label, cls); b.onclick = run; c.append(b); });
   $("list").append(c);
+}
+function tiles(items) {
+  const g = make("div", "", "grid"), colors = ["#ede9fe", "#fef3c7", "#d1fae5", "#dbeafe", "#ffe4e6"];
+  items.forEach(([k, v], i) => { const d = make("div", k); d.style.background = colors[i % 5]; d.append(make("b", v)); g.append(d); });
+  $("list").append(g);
+}
+function sums(list) {
+  const done = list.filter(o => o.status === "delivered");
+  const gross = done.reduce((s, o) => s + Number(o.total), 0), pre = done.reduce((s, o) => s + Number(o.prepay), 0);
+  return { count: done.length, gross, fee: gross * 0.1, pay: pre - gross * 0.1 };
 }
 async function act(name, args) {
   const { error } = await db.rpc(name, args);
   if (error) return say(errText(error));
-  say("Kaydedildi ✓"); load();
+  await load(); say("Kaydedildi ✓");
+}
+function draw() {
+  $("tabs").textContent = ""; $("list").textContent = "";
+  ["Özet", "Başvurular", "Mağazalar", "Siparişler"].forEach(t => {
+    const b = make("button", t === "Başvurular" && data.apps.length ? `${t} (${data.apps.length})` : t, t === tab ? "on" : "");
+    b.onclick = () => { tab = t; say(""); draw(); }; $("tabs").append(b);
+  });
+  if (tab === "Özet") {
+    const all = sums(data.orders), today = data.orders.filter(o => new Date(o.at).toDateString() === new Date().toDateString());
+    const count = s => data.orders.filter(o => o.status === s).length;
+    tiles([["Bugünkü sipariş", today.length], ["Bugünkü ciro", tl(sums(today).gross)], ["Toplam ciro", tl(all.gross)], ["Komisyon (%10)", tl(all.fee)],
+      ["Mağaza", data.stores.length], ["Bekleyen başvuru", data.apps.length], ["Teslim edilen", all.count], ["Gelmeyen", count("noshow")], ["İptal", count("cancelled") + count("latecancel")]]);
+  }
+  if (tab === "Başvurular") {
+    if (!data.apps.length) card("Bekleyen başvuru yok", "Yeni başvurular burada görünür.");
+    data.apps.forEach(a => {
+      const d = a.details || {};
+      card(a.name, `${d.yetkili || ""} · ${a.phone}\n${a.address}\n${d.kategori || ""} · ${d.acilis || "?"}–${d.kapanis || "?"}\n${d.unvan || ""}\n${d.vergidairesi || ""} · ${d.vergino || ""}\n${d.iban || ""} · ${d.hesapsahibi || ""}`, [
+        ["Onayla", "", () => act("admin_decide", { p_app: a.id, p_ok: true })],
+        ["Reddet", "alt", () => confirm("Başvuru reddedilsin mi?") && act("admin_decide", { p_app: a.id, p_ok: false })]]);
+    });
+  }
+  if (tab === "Mağazalar") data.stores.filter(s => s.name.toLocaleLowerCase("tr").includes(query)).forEach(s => {
+    const x = sums(data.orders.filter(o => o.store === s.id)), d = s.details || {};
+    const actions = [
+      ["Konum gir", "", () => {
+        const [lat, lng] = (prompt("Google Haritalar'dan koordinat yapıştır (41.0342, 28.8566)") || "").split(",").map(Number);
+        if (lat && lng) act("admin_location", { p_store: s.id, p_lat: lat, p_lng: lng });
+      }],
+      [s.suspended ? "Yayına al" : "Durdur", s.suspended ? "" : "alt", () => confirm("Emin misin?") && act("admin_toggle", { p_store: s.id })]];
+    if (s.phone) actions.unshift(["Ara", "", () => { location.href = "tel:" + s.phone.replace(/[^\d+]/g, ""); }]);
+    card(`${s.name} · ${s.suspended ? "Durduruldu" : "Yayında"}`, `${s.address || "Adres yok"}${s.lat ? "" : "\nKonum girilmemiş"}\n${s.products} ürün · ⭐ ${s.rating || "–"} · ${x.count} satış\nCiro ${tl(x.gross)} · Komisyon ${tl(x.fee)}\nMağazaya ödenecek ${tl(x.pay)}${d.iban ? "\n" + d.iban + " · " + d.hesapsahibi : ""}`, actions);
+  });
+  if (tab === "Siparişler") {
+    if (!data.orders.length) card("Henüz sipariş yok", "");
+    data.orders.slice(0, 50).forEach(o => card(`${o.shop} · ${STATUS[o.status] || o.status}`,
+      `${o.qty}× ${o.title}\nKod ${o.code} · ${tl(o.total)}\n${new Date(o.at).toLocaleString("tr-TR")}`));
+  }
 }
 async function load() {
   const { data: { session } } = await db.auth.getSession();
   if (!session) return;
-  const { data, error } = await db.rpc("admin_list");
-  if (error) return say(errText(error));
-  $("login").hidden = true; $("list").textContent = "";
-  card(`${data.stores.length} mağaza · ${data.apps.length} başvuru`, `Toplam komisyon: ${Number(data.commission).toLocaleString("tr-TR")} TL`, []);
-  data.apps.forEach(a => card(a.name, `Yeni başvuru · ${a.phone} · ${a.address}`, [
-    ["Onayla", "", () => act("admin_decide", { p_app: a.id, p_ok: true })],
-    ["Reddet", "alt", () => confirm("Başvuru reddedilsin mi?") && act("admin_decide", { p_app: a.id, p_ok: false })]]));
-  data.stores.forEach(s => card(s.name, s.suspended ? "Durduruldu" : "Yayında", [
-    [s.suspended ? "Yayına al" : "Durdur", s.suspended ? "" : "alt", () => confirm("Emin misin?") && act("admin_toggle", { p_store: s.id })]]));
+  const r = await db.rpc("admin_panel");
+  if (r.error) return say(errText(r.error));
+  data = r.data; say(""); $("login").hidden = true; $("tabs").hidden = false; draw();
 }
-$("go").onclick = async () => { const e = await signIn(); if (e) return say("E-posta veya şifre hatalı"); load(); };
-load();
+$("go").onclick = async () => { if (await signIn()) return say("E-posta veya şifre hatalı"); load(); };
+load(); setInterval(() => { if (data) load(); }, 30000);
 </script></body></html>

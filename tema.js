@@ -14,6 +14,15 @@
     .altmenu button { border: none; background: none; font: inherit; font-size: 11px; font-weight: 700; color: #64748b; padding: 4px 0; cursor: pointer; }
     .altmenu button span { display: flex; justify-content: center; margin-bottom: 2px; }
     .flash-strip:not(.urgent) { background: #c2410c; }
+    #historyBox { background: none; border: none; padding: 0; color: #0f172a; font-weight: 500; }
+    #historyBox summary { font-size: 18px; font-weight: 800; }
+    #historyBox > div { position: relative; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 12px; }
+    #historyBox > div > strong { display: inline-block; max-width: 60%; vertical-align: top; }
+    .s-durum { position: absolute; top: 10px; right: 10px; border-radius: 999px; padding: 2px 10px; font-size: 11px; font-weight: 800; background: #dbeafe; color: #1e40af; }
+    .s-durum.teslim { background: #d1fae5; color: #065f46; }
+    .s-durum.gelmedi { background: #ffe4e6; color: #9f1239; }
+    .s-durum.gec { background: #fef3c7; color: #92400e; }
+    #historyBox > div > button.pv.btn { width: 100%; background: #ea580c; border-color: #ea580c; color: #fff; }
     .altmenu button.secili { color: #ea580c; }
   `;
   document.head.append(css);
@@ -48,7 +57,19 @@
   });
   document.body.append(nav);
 
+  function cards() {
+    document.querySelectorAll("#historyBox > div").forEach(row => {
+      const br = row.querySelectorAll(":scope > br")[1], text = br && br.nextSibling;
+      if (!text || text.nodeType !== 3) return;
+      const badge = document.createElement("span"), t = text.textContent.trim();
+      badge.className = "s-durum " + (t.startsWith("Teslim") ? "teslim" : t === "Gelmedi" ? "gelmedi" : t.startsWith("Geç") ? "gec" : "");
+      badge.textContent = t;
+      text.replaceWith(badge);
+    });
+  }
+
   function mark() {
+    cards();
     [...nav.children].forEach((b, n) => b.classList.toggle("secili", items[n][3]()));
   }
   new MutationObserver(mark).observe(q(".app"), { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "open"] });

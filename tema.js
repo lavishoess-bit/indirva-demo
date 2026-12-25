@@ -14,6 +14,10 @@
     .altmenu button { border: none; background: none; font: inherit; font-size: 11px; font-weight: 700; color: #64748b; padding: 4px 0; cursor: pointer; }
     .altmenu button span { display: flex; justify-content: center; margin-bottom: 2px; }
     .flash-strip:not(.urgent) { background: #c2410c; }
+    body.harita .deal-card, body.harita .serit, body.harita .section-head, body.harita .konum, body.harita .empty { display: none; }
+    body.harita #toggleMapSizeBtn, body.harita .leaflet-popup { display: none; }
+    body.harita #dealMap { height: calc(100vh - 270px); height: calc(100dvh - 270px); min-height: 320px; }
+    body.harita .deal-card.secilen { display: grid; position: fixed; left: 14px; right: 14px; max-width: 452px; margin: 0 auto; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 40; box-shadow: 0 8px 30px rgba(15,23,42,.25); }
     #historyBox { background: none; border: none; padding: 0; color: #0f172a; font-weight: 500; }
     #historyBox summary { font-size: 18px; font-weight: 800; }
     #historyBox > div { position: relative; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 12px; }
@@ -68,8 +72,25 @@
     });
   }
 
+  let secili = null, haritada = false;
+  document.addEventListener("click", e => {
+    if (e.target.closest("#dealMap") && !e.target.closest(".leaflet-marker-icon")) setTimeout(() => { secili = null; mark(); }, 350);
+  }, true);
+  function view() {
+    const on = mapOpen();
+    document.body.classList.toggle("harita", on);
+    if (on !== haritada) {
+      haritada = on; secili = null;
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
+    }
+    const popup = q(".leaflet-popup-content > div > div:nth-child(2)");
+    if (on && popup) secili = popup.textContent;
+    document.querySelectorAll(".deal-card").forEach(card => card.classList.toggle("secilen", on && card.querySelector(".deal-title").textContent === secili));
+  }
+
   function mark() {
     cards();
+    view();
     [...nav.children].forEach((b, n) => b.classList.toggle("secili", items[n][3]()));
   }
   new MutationObserver(mark).observe(q(".app"), { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "open"] });

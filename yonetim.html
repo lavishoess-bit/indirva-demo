@@ -10,7 +10,7 @@ button{background:#ea580c;color:#fff;border:none;font-weight:700}button.alt{back
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.grid div{border-radius:14px;padding:12px;font-size:12px}.grid b{display:block;font-size:19px}
 nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px}nav button{font-size:12px;padding:10px 0;background:#fff;color:#0f172a;border:1px solid #e2e8f0}nav button.on{background:#ea580c;color:#fff}.card p{margin:4px 0 8px;white-space:pre-line}
 </style></head><body><main>
-<h1>Yönetici paneli</h1>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1>Yönetici paneli</h1><button id="out" class="alt" style="width:auto;padding:8px 14px" hidden>Çıkış</button></div>
 <div id="login"><input id="email" type="email" autocapitalize="off" placeholder="E-posta"><input id="pass" type="password" placeholder="Şifre"><button id="go">Giriş yap</button></div>
 <div id="msg"></div><nav id="tabs" hidden></nav><div id="list"></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -83,8 +83,9 @@ async function load() {
   if (!session) return;
   const r = await db.rpc("admin_panel");
   if (r.error) return say(errText(r.error));
-  data = r.data; say(""); $("login").hidden = true; $("tabs").hidden = false; draw();
+  data = r.data; say(""); $("login").hidden = true; $("tabs").hidden = false; $("out").hidden = false; draw();
 }
+$("out").onclick = async () => { await db.auth.signOut(); location.reload(); };
 $("go").onclick = async () => { if (await signIn()) return say("E-posta veya şifre hatalı"); load(); };
 load(); setInterval(() => { if (data) load(); }, 30000);
 </script></body></html>

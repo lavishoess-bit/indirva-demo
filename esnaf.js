@@ -2,7 +2,7 @@
   if (!new URLSearchParams(location.search).has("esnaf")) return;
   const root = document.getElementById("merchantView"), body = document.getElementById("settingsBody");
   const db = supabase.createClient("https://aralpnbvuuhvyowlvrlz.supabase.co", "sb_publishable_dykmf0tSRm3pjfFLGhn4FA_p3oIMnsy", { auth: { storageKey: "indirva-esnaf" } });
-  let info = null, only = false;
+  let info = null, only = false, range = "all", from = "", to = "";
   const css = document.createElement("style");
   css.textContent = `
     .e-on #settingsBtn, .e-on .topbar, .e-on #merchantView .kpi-grid, .e-on .e-giris { display: none !important; }
@@ -15,6 +15,13 @@
     .e-aks .izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
     .e-aks button { border: none; border-radius: 10px; background: #f1f5f9; padding: 9px; font: inherit; font-weight: 700; color: #0f172a; cursor: pointer; }
     .e-aks .izgara button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .e-tarih { margin-bottom: 10px; }
+    .e-tarih .cipler { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .e-tarih .cipler button { border: 1px solid #e2e8f0; background: #fff; color: #0f172a; border-radius: 999px; padding: 7px 0; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .e-tarih .cipler button.sec { background: #1e293b; color: #fff; }
+    .e-tarih .aralik { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; font-size: 11px; font-weight: 700; }
+    .e-tarih input { font-size: 16px; min-width: 0; }
+    .e-tarih .toplam { background: #d1fae5; color: #065f46; border-radius: 12px; padding: 10px; margin-top: 8px; font-weight: 800; }
     .e-aks b { display: block; color: #ea580c; font-size: 17px; }
     .e-ozet { display: flex; justify-content: space-between; text-align: center; font-weight: 700; }
     .e-ozet b { display: block; font-size: 17px; }
@@ -77,7 +84,45 @@
     past.style.cssText = on ? "background:#fff;color:#0f172a;border-color:#e2e8f0;" : "";
     const text = `Teslim (${info.delivered})`;
     if (tab.textContent !== text) tab.textContent = text;
-    root.querySelectorAll(".status-badge").forEach(x => { x.closest(".card").style.display = on && !x.classList.contains("status-done") ? "none" : ""; });
+    const fresh = `Yeni (${info.waiting})`;
+    if (active.textContent !== fresh) active.textContent = fresh;
+    tarih(on, on || active.classList.contains("btn-dark"), past.parentElement);
+  }
+
+  function inRange(at) {
+    if (range === "all") return true;
+    const day = new Date(at).toLocaleDateString("en-CA");
+    if (range === "custom") return (!from || day >= from) && (!to || day <= to);
+    const start = new Date(); start.setDate(start.getDate() - (+range - 1));
+    return day >= start.toLocaleDateString("en-CA");
+  }
+
+  function tarih(done, show, tabs) {
+    let bar = root.querySelector(".e-tarih");
+    if (!bar) {
+      bar = document.createElement("div"); bar.className = "e-tarih";
+      bar.innerHTML = `<div class="cipler">${[["all", "Tümü"], ["1", "Bugün"], ["7", "7 gün"], ["30", "30 gün"], ["custom", "Tarih seç"]].map(([k, t]) => `<button type="button" data-r="${k}">${t}</button>`).join("")}</div>
+        <div class="aralik"><label>Başlangıç<input type="date" class="input"></label><label>Bitiş<input type="date" class="input"></label></div><div class="toplam"></div>`;
+      bar.querySelectorAll("[data-r]").forEach(x => { x.onclick = () => { range = x.dataset.r; paint(); }; });
+      const [i, j] = bar.querySelectorAll("input");
+      i.value = from; j.value = to;
+      i.onchange = () => { from = i.value; paint(); };
+      j.onchange = () => { to = j.value; paint(); };
+      tabs.after(bar);
+    }
+    bar.style.display = show ? "" : "none";
+    bar.querySelector(".aralik").style.display = range === "custom" ? "grid" : "none";
+    bar.querySelectorAll("[data-r]").forEach(x => x.classList.toggle("sec", x.dataset.r === range));
+    let count = 0, total = 0;
+    root.querySelectorAll(".status-badge").forEach(x => {
+      const card = x.closest(".card"), code = card.querySelectorAll(":scope > .res-meta strong")[1];
+      const order = code && info.orders[code.textContent];
+      const visible = (!done || x.classList.contains("status-done")) && (!show || !order || inRange(order.at));
+      card.style.display = visible ? "" : "none";
+      if (visible && order) { count++; total += order.total; }
+    });
+    const text = `${count} ${done ? "teslim" : "sipariş"} · ${tl(total)}`, sum = bar.querySelector(".toplam");
+    if (sum.textContent !== text) sum.textContent = text;
   }
 
   function paint() {
@@ -159,7 +204,7 @@
       ending: open.filter(x => Date.parse(x.expires_at) - Date.now() < 180000 && Date.parse(x.expires_at) > Date.now()).length,
       empty: d.data.filter(x => x.stock < 1 && x.active !== false).length,
       unrated: (rated.data || []).filter(x => !x.given && (x.status === "delivered" || x.status === "noshow")).length,
-      delivered: done.length, todayCount: sum(today, x => x.qty), todayGross: sum(today, price), gross: sum(done, price), fee: sum(done, x => Number(x.prepay))
+      delivered: done.length, orders: Object.fromEntries(mine.map(x => [x.code, { at: x.created_at, total: price(x) }])), todayCount: sum(today, x => x.qty), todayGross: sum(today, price), gross: sum(done, price), fee: sum(done, x => Number(x.prepay))
     };
     paint();
   }

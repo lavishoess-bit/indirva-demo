@@ -51,7 +51,7 @@ function draw() {
   $("tabs").textContent = ""; $("list").textContent = "";
   ["Özet", "Başvurular", "Mağazalar", "Siparişler"].forEach(t => {
     const b = make("button", t === "Başvurular" && data.apps.length ? `${t} (${data.apps.length})` : t, t === tab ? "on" : "");
-    b.onclick = () => { tab = t; say(""); draw(); }; $("tabs").append(b);
+    b.onclick = () => { tab = t; sel = null; editing = false; say(""); draw(); }; $("tabs").append(b);
   });
   const orders = data.orders.filter(o => inPeriod(o.at));
   if (tab !== "Başvurular") {
@@ -74,22 +74,78 @@ function draw() {
         ["Reddet", "alt", () => confirm("Başvuru reddedilsin mi?") && act("admin_decide", { p_app: a.id, p_ok: false })]]);
     });
   }
-  if (tab === "Mağazalar") data.stores.filter(s => s.name.toLocaleLowerCase("tr").includes(query)).forEach(s => {
-    const x = sums(orders.filter(o => o.store === s.id)), d = s.details || {};
-    const actions = [
-      ["Konum gir", "", () => {
-        const [lat, lng] = (prompt("Google Haritalar'dan koordinat yapıştır (41.0342, 28.8566)") || "").split(",").map(Number);
-        if (lat && lng) act("admin_location", { p_store: s.id, p_lat: lat, p_lng: lng });
-      }],
-      [s.suspended ? "Yayına al" : "Durdur", s.suspended ? "" : "alt", () => confirm("Emin misin?") && act("admin_toggle", { p_store: s.id })]];
-    if (s.phone) actions.unshift(["Ara", "", () => { location.href = "tel:" + s.phone.replace(/[^\d+]/g, ""); }]);
-    card(`${s.name} · ${s.suspended ? "Durduruldu" : "Yayında"}`, `${s.address || "Adres yok"}${s.lat ? "" : "\nKonum girilmemiş"}\n${s.products} ürün · ⭐ ${s.rating || "–"} · ${x.count} satış\nCiro ${tl(x.gross)} · Komisyon ${tl(x.fee)}${d.iban ? "\n" + d.iban + " · " + d.hesapsahibi : ""}`, actions);
-  });
+  if (tab === "Mağazalar") { if (sel) detail(orders); else ranking(orders); }
   if (tab === "Siparişler") {
     if (!orders.length) card("Bu dönemde sipariş yok", "");
     orders.slice(0, 50).forEach(o => card(`${o.shop} · ${STATUS[o.status] || o.status}`,
       `${o.qty}× ${o.title}\nKod ${o.code} · ${tl(o.total)}\n${new Date(o.at).toLocaleString("tr-TR")}`));
   }
+}
+let sel = null, extra = null, editing = false;
+function ranking(orders) {
+  const search = make("input", ""), rows = make("div", "");
+  search.placeholder = "Mağaza ara"; search.value = query;
+  const fill = () => {
+    rows.textContent = "";
+    data.stores.filter(s => s.name.toLocaleLowerCase("tr").includes(query))
+      .map(s => ({ s, x: sums(orders.filter(o => o.store === s.id)) }))
+      .sort((a, b) => b.x.gross - a.x.gross)
+      .forEach(({ s, x }, n) => {
+        const c = make("div", "", "card");
+        c.style.cursor = "pointer";
+        c.append(make("strong", `${n + 1}. ${s.name} ›`), make("p", `Ciro ${tl(x.gross)} · Komisyon ${tl(x.fee)}\n${x.count} satış · ⭐ ${s.rating || "–"} · ${s.suspended ? "Durduruldu" : "Yayında"}`));
+        c.onclick = () => open_(s.id);
+        rows.append(c);
+      });
+  };
+  search.oninput = () => { query = search.value.toLocaleLowerCase("tr"); fill(); };
+  $("list").append(search, rows); fill();
+}
+async function open_(id) {
+  const r = await db.rpc("admin_store", { p_store: id });
+  if (r.error) return say(errText(r.error) + " (detay.sql çalıştırıldı mı?)");
+  sel = id; extra = r.data; editing = false; say(""); draw(); window.scrollTo(0, 0);
+}
+function detail(orders) {
+  const s = data.stores.find(y => y.id === sel), d = extra.details;
+  const back = make("button", "‹ Mağazalar", "alt"); back.onclick = () => { sel = null; editing = false; draw(); };
+  $("list").append(back);
+  const mine = orders.filter(o => o.store === sel), x = sums(mine), count = k => mine.filter(o => o.status === k).length;
+  card(s.name, `${s.suspended ? "Durduruldu" : "Yayında"} · ⭐ ${s.rating || "–"}`);
+  tiles([["Ciro", tl(x.gross)], ["Komisyon", tl(x.fee)], ["Satış", x.count], ["Ortalama sipariş", tl(x.count ? x.gross / x.count : 0)],
+    ["Gelmeyen", count("noshow")], ["İptal", count("cancelled") + count("latecancel")]]);
+  const info = { yetkili: ["Yetkili", d.yetkili], telefon: ["Telefon", s.phone || d.telefon], adres: ["Adres", s.address], unvan: ["Unvan", d.unvan],
+    vergidairesi: ["Vergi dairesi", d.vergidairesi], vergino: ["Vergi no", d.vergino], iban: ["IBAN", d.iban], hesapsahibi: ["Hesap sahibi", d.hesapsahibi],
+    acilis: ["Açılış", (s.open || "").slice(0, 5)], kapanis: ["Kapanış", (s.close || "").slice(0, 5)] };
+  if (editing) {
+    const box = make("div", "", "card"), inputs = {};
+    Object.entries(info).forEach(([key, [label, value]]) => {
+      const i = make("input", ""); i.value = value || ""; i.type = key === "acilis" || key === "kapanis" ? "time" : "text";
+      inputs[key] = i; box.append(make("label", label), i);
+    });
+    const save = make("button", "Kaydet");
+    save.onclick = async () => {
+      const p = { ...d }; Object.keys(inputs).forEach(k => { p[k] = inputs[k].value.trim(); });
+      const { error } = await db.rpc("admin_save", { p_store: sel, p });
+      if (error) return say(errText(error));
+      await load(); await open_(sel); say("Kaydedildi ✓");
+    };
+    box.append(save); $("list").append(box);
+  } else card("Bilgiler", Object.values(info).map(([label, value]) => `${label}: ${value || "–"}`).join("\n"));
+  card("Ürünler", extra.products.map(p => {
+    const sold = mine.filter(o => o.title === p.title && o.status === "delivered").reduce((t, o) => t + o.qty, 0);
+    return `${p.title}${p.active === "false" ? " (yayında değil)" : ""}\n${tl(p.price)} · stok ${p.stock} · satış ${sold}`;
+  }).join("\n") || "Ürün yok");
+  card("Son siparişler", mine.slice(0, 10).map(o => `${o.code} · ${tl(o.total)} · ${STATUS[o.status] || o.status}`).join("\n") || "Sipariş yok");
+  const actions = [[editing ? "Vazgeç" : "Bilgileri düzenle", "", () => { editing = !editing; draw(); }],
+    ["Konum gir", "", () => {
+      const [lat, lng] = (prompt("Google Haritalar'dan koordinat yapıştır (41.0342, 28.8566)") || "").split(",").map(Number);
+      if (lat && lng) act("admin_location", { p_store: sel, p_lat: lat, p_lng: lng });
+    }],
+    [s.suspended ? "Yayına al" : "Durdur", s.suspended ? "" : "alt", () => confirm("Emin misin?") && act("admin_toggle", { p_store: sel })]];
+  const phone = s.phone || d.telefon;
+  if (phone) actions.unshift(["Ara", "", () => { location.href = "tel:" + phone.replace(/[^\d+]/g, ""); }]);
+  card("İşlemler", "", actions);
 }
 async function load() {
   const { data: { session } } = await db.auth.getSession();
@@ -100,5 +156,5 @@ async function load() {
 }
 $("out").onclick = async () => { await db.auth.signOut(); location.reload(); };
 $("go").onclick = async () => { if (await signIn()) return say("E-posta veya şifre hatalı"); load(); };
-load(); setInterval(() => { if (data) load(); }, 30000);
+load(); setInterval(() => { if (data && !editing && document.activeElement.tagName !== "INPUT") load(); }, 30000);
 </script></body></html>

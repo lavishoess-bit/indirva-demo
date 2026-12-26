@@ -8,6 +8,7 @@ h1{color:#ea580c;font-size:22px}input,button{box-sizing:border-box;width:100%;fo
 button{background:#ea580c;color:#fff;border:none;font-weight:700}button.alt{background:#fff1f2;color:#9f1239}.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:12px;margin-bottom:10px}
 #map{height:220px;border-radius:12px;margin-bottom:8px}#msg{font-weight:700;min-height:20px}
 label{display:block;font-size:13px;font-weight:700;margin-top:8px}select{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid #cbd5e1}.onay input{width:auto}
+input,select{font-size:16px!important}input.yanlis,select.yanlis{border:2px solid #dc2626;background:#fef2f2}.hata{color:#dc2626;font-size:12px;margin:-4px 0 6px}
 </style></head><body><main>
 <h1>Mağaza aç</h1><p>Başvurun onaylanınca panelin açılır.</p>
 <div class="card"><strong>Yetkili</strong><label>Ad soyad<input id="yetkili" type="text"></label><label>Cep telefonu<input id="telefon" type="tel"></label></div>
@@ -19,11 +20,40 @@ label{display:block;font-size:13px;font-weight:700;margin-top:8px}select{width:1
 <script src="ortak.js"></script>
 <script>
 const ids = ["yetkili","telefon","dukkan","il","ilce","mahalle","sokak","acilis","kapanis","kategori","unvan","vergidairesi","vergino","iban","hesapsahibi"];
+const digits = v => v.replace(/\D/g, "");
+function ibanOk(v) {
+  const x = v.replace(/\s/g, "").toUpperCase();
+  if (!/^TR\d{24}$/.test(x)) return false;
+  let r = 0;
+  for (const c of x.slice(4) + "2927" + x.slice(2, 4)) r = (r * 10 + +c) % 97;
+  return r === 1;
+}
+const RULES = {
+  yetkili: [v => v.split(/\s+/).length >= 2, "Ad ve soyadı birlikte yaz"],
+  telefon: [v => /^(90|0)?5\d{9}$/.test(digits(v)), "05XX XXX XX XX biçiminde yaz"],
+  dukkan: [v => v.length >= 3, "En az 3 harf olmalı"],
+  vergino: [v => /^\d{10,11}$/.test(v), "10 veya 11 rakam olmalı"],
+  iban: [ibanOk, "IBAN hatalı: TR ve 24 rakam, kontrol et"],
+  email: [v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), "Geçerli bir e-posta yaz"],
+  pass: [v => v.length >= 6, "En az 6 karakter olmalı"]
+};
+function check(id) {
+  const el = $(id), v = el.value.trim(), rule = RULES[id];
+  const error = !v ? "Bu alan boş bırakılamaz" : rule && !rule[0](v) ? rule[1] : "";
+  let note = el.parentElement.querySelector(".hata");
+  if (!note) { note = document.createElement("div"); note.className = "hata"; el.after(note); }
+  note.textContent = error; el.classList.toggle("yanlis", !!error);
+  return !error;
+}
+[...ids, "email", "pass"].forEach(id => {
+  $(id).addEventListener("blur", () => { if ($(id).value) check(id); });
+  $(id).addEventListener("input", () => { if ($(id).classList.contains("yanlis")) check(id); });
+});
 $("send").onclick = async () => {
-  if ([...ids, "email", "pass"].some(id => !$(id).value.trim())) return say("Lütfen tüm alanları doldur");
+  const wrong = [...ids, "email", "pass"].filter(id => !check(id));
+  if (wrong.length) { $(wrong[0]).scrollIntoView({ behavior: "smooth", block: "center" }); return say("Kırmızı kutuları düzelt"); }
   const data = Object.fromEntries(ids.map(id => [id, $(id).value.trim()]));
   data.iban = data.iban.replace(/\s/g, "").toUpperCase();
-  if (!/^TR\d{24}$/.test(data.iban)) return say("IBAN TR ile başlamalı ve 26 karakter olmalı");
   if (!$("onay").checked) return say("Onay kutusunu işaretle");
   $("send").disabled = true; say("Gönderiliyor…");
   let error = await signIn();
